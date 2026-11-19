@@ -1,0 +1,61 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {createPricingHandler} from './pricing-api.mjs';
+import {pricingSeed} from './pricing-seed.mjs';
+
+test('pricing API validates writes, handles revisions, snapshots and partial export', async () => {
+  const db = {data: pricingSeed(), writes: 0, async write() {this.writes++;}};
+  const handler = createPricingHandler(db);
+  const server = createServer(async (req, res) => {if (!await handler(req, res)) {res.writeHead(404); res.end();}});
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const call = async (path, method = 'GET', body) => {
+    const response = await fetch(`${base}${path}`, {method, headers: {'Content-Type': 'application/json'}, body: body === undefined ? undefined : JSON.stringify(body)});
+    const data = await response.json(); return {status: response.status, data};
+  };
+  try {
+    assert.equal((await call('/pricingOffers')).status, 404);
+    const initial = await call('/pricing/bootstrap');
+    assert.equal(initial.data.groups.find(group => group.id === 'partners').count, 800);
+    assert.equal(initial.data.courses.find(course => course.id === 'marketing').offers.length, 2);
+    const id = 'marketing-12';
+    assert.equal((await call(`/pricing/offers/${id}`, 'PATCH', {revision: 1, previousGeneral: -1})).status, 400);
+    assert.equal(db.writes, 0);
+    const edited = await call(`/pricing/offers/${id}`, 'PATCH', {revision: 1, previousGeneral: 800});
+    assert.equal(edited.status, 200); assert.equal(edited.data.revision, 2);
+    assert.equal((await call(`/pricing/offers/${id}`, 'PATCH', {revision: 1, previousGeneral: 900})).status, 409);
+    const progress = await call(`/pricing/offers/${id}/status`, 'POST', {revision: 2, status: 'in-progress'});
+    assert.equal(progress.data.status, 'in-progress');
+    const publication = await call(`/pricing/offers/${id}/publish`, 'POST', {revision: 3});
+    assert.equal(publication.data.status, 'published'); assert.equal(publication.data.publicationVersion, 1);
+    assert.equal((await call(`/pricing/offers/${id}`, 'PATCH', {revision: 4, previousGeneral: 900})).status, 409);
+    const process = (await call('/pricing/bootstrap')).data.process;
+    assert.equal((await call('/pricing/processes/p2027s1', 'PATCH', {...process, annualAdjustment: .1})).status, 200);
+    assert.equal((await call(`/pricing/offers/${id}/matrix`)).data.base.general, 800);
+    const revision = await call(`/pricing/offers/${id}/revision`, 'POST', {revision: 4});
+    assert.equal(revision.data.status, 'draft');
+    assert.equal((await call(`/pricing/offers/${id}/matrix`)).data.base.general, 880.0000000000001);
+    assert.equal((await call(`/pricing/offers/${id}/matrix?source=published`)).data.base.general, 800);
+    const units = await call(`/pricing/offers/${id}/units`, 'PUT', {revision: 5, groupIds: ['partners', 'all'], unitIds: ['0168'], excludedUnitIds: ['0106']});
+    assert.equal(units.data.unitCount, 808);
+    const overrides = await call(`/pricing/offers/${id}/unit-overrides`, 'PATCH', {revision: 6, unitIds: ['9630'], previousGeneral: 700});
+    assert.equal(overrides.data.overrideCount, 1);
+    const list = await call(`/pricing/offers/${id}/units?exceptions=true`);
+    assert.equal(list.data.totalItems, 1); assert.equal(list.data.items[0].previousGeneral, 700);
+    const preview = await call('/pricing/preview?processId=p2027s1&offerId=marketing-12&unitId=9630&agreement=G&pageSize=2');
+    assert.equal(preview.data.totalItems, 3); assert.equal(preview.data.items.length, 2);
+    const csv = await fetch(`${base}/pricing/export?processId=p2027s1&offerId=marketing-12&unitId=9630&agreement=G`);
+    const lines = (await csv.text()).trim().split('\r\n');
+    assert.equal(lines.length, 4); assert.match(lines[0], /VALOR BOLSA FINANCIAMENTO/);
+    assert.ok(lines.slice(1).every(line => line.includes('"9630"')));
+    const events = await call(`/pricing/offers/${id}/events`);
+    assert.ok(events.data.some(event => event.kind === 'publication'));
+    assert.ok(events.data.some(event => event.kind === 'revision'));
+    const createdCourse = await call('/pricing/courses', 'POST', {code: '123456', name: 'Curso teste'});
+    assert.equal(createdCourse.status, 201);
+    const createdOffer = await call('/pricing/offers', 'POST', {processId: 'p2027s1', courseId: createdCourse.data.id, curriculum: 'TEST_12', groupIds: []});
+    assert.equal(createdOffer.status, 201);
+    assert.equal((await call(`/pricing/offers/${createdOffer.data.id}/publish`, 'POST', {revision: 1})).status, 400);
+  } finally {server.closeAllConnections(); await new Promise(resolve => server.close(resolve));}
+});

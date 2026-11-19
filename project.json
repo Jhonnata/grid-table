@@ -1,0 +1,68 @@
+{
+  "name": "grid-table-demo",
+  "$schema": "../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "grid-table-demo/src",
+  "projectType": "application",
+  "tags": [
+    "scope:demo"
+  ],
+  "targets": {
+    "build": {
+      "executor": "@nx/angular:application",
+      "outputs": [
+        "{options.outputPath}"
+      ],
+      "options": {
+        "outputPath": "dist/grid-table-demo",
+        "browser": "grid-table-demo/src/main.ts",
+        "index": "grid-table-demo/src/index.html",
+        "tsConfig": "grid-table-demo/tsconfig.app.json",
+        "polyfills": [
+          "zone.js"
+        ],
+        "styles": [
+          "grid-table-demo/src/styles.scss"
+        ],
+        "allowedCommonJsDependencies": [
+          "moment",
+          "guid-typescript"
+        ],
+        "assets": []
+      },
+      "configurations": {
+        "production": {
+          "optimization": true,
+          "outputHashing": "all",
+          "budgets": [
+            {
+              "type": "initial",
+              "maximumWarning": "5mb",
+              "maximumError": "10mb"
+            }
+          ]
+        },
+        "development": {
+          "optimization": false,
+          "extractLicenses": false,
+          "sourceMap": true
+        }
+      },
+      "defaultConfiguration": "development"
+    },
+    "serve": {
+      "executor": "@angular/build:dev-server",
+      "options": {
+        "port": 4200
+      },
+      "configurations": {
+        "production": {
+          "buildTarget": "grid-table-demo:build:production"
+        },
+        "development": {
+          "buildTarget": "grid-table-demo:build:development"
+        }
+      },
+      "defaultConfiguration": "development"
+    }
+  }
+}

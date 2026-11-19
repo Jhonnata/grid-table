@@ -1,0 +1,181 @@
+import {chromium} from 'playwright-core';
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {mkdir, mkdtemp, readFile, writeFile, rm} from 'node:fs/promises';
+import {resolve, join} from 'node:path';
+import {Low} from 'lowdb';
+import {JSONFile} from 'lowdb/node';
+import {pricingSeed} from '../server/pricing-seed.mjs';
+import {createPricingHandler} from '../server/pricing-api.mjs';
+
+const artifacts = resolve(process.env.GRID_ARTIFACTS || 'tmp/grid-table-validation/pricing');
+await mkdir(artifacts, {recursive: true});
+const folder = await mkdtemp(join(process.env.LOCALAPPDATA || 'C:/Users/UNIP/AppData/Local', 'Temp/opencode/pricing-test-'));
+const file = join(folder, 'db.json');
+const db = new Low(new JSONFile(file), pricingSeed());
+await db.write();
+const handle = createPricingHandler(db);
+const server = createServer(async (req, res) => {if (!await handle(req, res)) {res.writeHead(404); res.end();}});
+await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+const api = `http://127.0.0.1:${server.address().port}`;
+const browser = await chromium.launch({channel: 'chrome', headless: true});
+const page = await browser.newPage({viewport: {width: 1440, height: 1000}});
+page.setDefaultTimeout(15000);
+page.on('dialog', dialog => dialog.accept());
+const errors = [], results = [];
+page.on('pageerror', error => errors.push(error.message));
+page.on('console', message => {if (message.type() === 'error' && message.text().startsWith('ERROR ')) errors.push(message.text());});
+await page.route('http://localhost:3000/pricing/**', route => route.continue({url: route.request().url().replace('http://localhost:3000', api)}));
+const feature = page.locator('pricing-demo');
+const panel = page.locator('.pcd-panel');
+const waitApi = (path, method, action) => Promise.all([page.waitForResponse(response => new URL(response.url()).pathname === path && response.request().method() === method), action()]).then(([response]) => response);
+const stage = async (name, action) => {await action(); results.push(name); console.log('PASS', name);};
+const manage = async id => {
+  const button = feature.locator(`button[aria-label$=" ${id}"]`);
+  if (!await button.isVisible()) {
+    await feature.locator(`grid-table[data-demo="pricing"] > .ngt-scroll > cdk-table > .ngt-data-row[data-row-id="${id.split('-')[0]}"]`).getByRole('button', {name: 'Expandir sub-table', exact: true}).click();
+  }
+  await button.click();
+  await panel.locator('.pcd-matrix tbody tr').first().waitFor();
+};
+const close = () => panel.getByRole('button', {name: 'Fechar configuração de preços'}).click();
+const get = async path => (await fetch(`${api}${path}`)).json();
+try {
+  await page.goto(process.env.GRID_DEMO_URL || 'http://localhost:4300/');
+  await feature.getByRole('heading', {name: 'Configuração de cursos e valores'}).waitFor();
+  await feature.locator('grid-table[data-demo="pricing"] .ngt-data-row').first().waitFor();
+  await stage('Course/curriculum grid and spreadsheet-derived matrix', async () => {
+    await feature.scrollIntoViewIfNeeded();
+    await feature.screenshot({path: join(artifacts, 'courses.png')});
+    await manage('marketing-12');
+    assert.equal(await panel.locator('.pcd-matrix tbody tr').count(), 19);
+    await panel.getByRole('button', {name: 'Composição G 24x', exact: true}).click();
+    await panel.locator('.pcd-breakdown').waitFor();
+    assert.match(await panel.locator('.pcd-breakdown').innerText(), /432,70/);
+    await panel.screenshot({path: join(artifacts, 'values.png')});
+  });
+  await stage('Draft editing, API persistence, publication and revision', async () => {
+    await panel.getByRole('spinbutton', {name: 'Geral anterior do currículo'}).fill('800');
+    const save = await waitApi('/pricing/offers/marketing-12', 'PATCH', () => panel.getByRole('button', {name: 'Salvar alterações', exact: true}).click());
+    assert.ok(save.ok());
+    assert.equal((await get('/pricing/offers/marketing-12')).previousGeneral, 800);
+    await waitApi('/pricing/offers/marketing-12/status', 'POST', () => panel.getByRole('button', {name: 'Marcar em andamento'}).click());
+    await panel.locator('.pcd-status[data-status="in-progress"]').waitFor();
+    await waitApi('/pricing/offers/marketing-12/publish', 'POST', () => panel.getByRole('button', {name: 'Publicar currículo', exact: true}).click());
+    await panel.locator('.pcd-status[data-status="published"]').waitFor();
+    assert.equal(await panel.getByRole('spinbutton', {name: 'Geral anterior do currículo'}).isDisabled(), true);
+    await waitApi('/pricing/offers/marketing-12/revision', 'POST', () => panel.getByRole('button', {name: 'Criar revisão'}).click());
+    await panel.getByRole('spinbutton', {name: 'Geral anterior do currículo'}).fill('820');
+    await waitApi('/pricing/offers/marketing-12', 'PATCH', () => panel.getByRole('button', {name: 'Salvar alterações', exact: true}).click());
+    assert.equal((await get('/pricing/offers/marketing-12/matrix?source=published')).base.general, 800);
+    assert.equal((await get('/pricing/offers/marketing-12/matrix')).base.general, 820);
+    await close();
+  });
+  await stage('800 units, paging, exceptions, reset and duplicate-free group linking', async () => {
+    await manage('marketing-18');
+    await panel.getByRole('button', {name: /^Unidades 800$/}).click();
+    const units = panel.locator('grid-table[data-demo="pricing-units"]');
+    await units.locator('.ngt-data-row').first().waitFor();
+    assert.equal(await units.locator('.ngt-data-row').count(), 15);
+    await panel.getByLabel('Somente exceções', {exact: true}).check();
+    await units.locator('.ngt-data-row[data-row-id="20001"]').waitFor();
+    await units.getByRole('checkbox', {name: 'Selecionar unidade 9630', exact: true}).check();
+    await panel.getByRole('spinbutton', {name: 'Valor personalizado das unidades'}).fill('910');
+    await waitApi('/pricing/offers/marketing-18/unit-overrides', 'PATCH', () => panel.getByRole('button', {name: 'Aplicar exceção'}).click());
+    assert.equal((await get('/pricing/offers/marketing-18')).unitOverrides['9630'].previousGeneral, 910);
+    await units.getByRole('checkbox', {name: 'Selecionar unidade 9630', exact: true}).check();
+    await waitApi('/pricing/offers/marketing-18/unit-overrides', 'PATCH', () => panel.getByRole('button', {name: 'Restaurar padrão', exact: true}).click());
+    assert.equal((await get('/pricing/offers/marketing-18')).unitOverrides['9630'], undefined);
+    await panel.getByRole('checkbox', {name: 'Vincular grupo Todas as unidades', exact: true}).check();
+    await waitApi('/pricing/offers/marketing-18/units', 'PUT', () => panel.getByRole('button', {name: 'Salvar vínculos'}).click());
+    assert.equal((await get('/pricing/offers/marketing-18')).unitCount, 809);
+    await panel.getByLabel('Somente exceções', {exact: true}).uncheck();
+    await units.locator('.ngt-data-row').first().waitFor();
+    await panel.screenshot({path: join(artifacts, 'units.png')});
+    await close();
+  });
+  await stage('Parameters and RATE calculator persist to the API', async () => {
+    await feature.getByRole('button', {name: 'Parâmetros do processo', exact: true}).click();
+    await feature.getByRole('spinbutton', {name: 'Reajuste anual percentual'}).fill('5');
+    await feature.getByRole('spinbutton', {name: 'Juros f12-24', exact: true}).fill('2');
+    await waitApi('/pricing/processes/p2027s1', 'PATCH', () => feature.getByRole('button', {name: 'Salvar parâmetros'}).click());
+    assert.equal((await get('/pricing/bootstrap')).process.annualAdjustment, .05);
+    await feature.locator('.pcd-rate summary').click();
+    await waitApi('/pricing/rate', 'POST', () => feature.getByRole('button', {name: 'Calcular taxa'}).click());
+    await feature.locator('.pcd-rate [role="status"]').waitFor();
+    assert.match(await feature.locator('.pcd-rate [role="status"]').innerText(), /1,8019/);
+  });
+  await stage('Published financing preserves the original rate after parameter changes', async () => {
+    await feature.getByRole('button', {name: 'Cursos e currículos', exact: true}).click();
+    await manage('maturidade-12');
+    await panel.locator('.pcd-plan-options').getByText('24x · 1% a.m.', {exact: false}).waitFor();
+    assert.equal((await get('/pricing/offers/maturidade-12/matrix')).plans.find(plan => plan.id === 'f12-24').monthlyRate, .01);
+    await close();
+    await feature.getByRole('checkbox', {name: 'Selecionar curso 11906', exact: true}).check();
+  });
+  await stage('Paged LY_CUST preview, published snapshot and CSV download', async () => {
+    await feature.getByRole('button', {name: 'Prévia e geração LY_CUST'}).click();
+    await feature.getByLabel('Currículo da prévia').selectOption('marketing-12');
+    await feature.getByLabel('Origem da prévia').selectOption('published');
+    await feature.getByLabel('Unidade da prévia').fill('0168');
+    await feature.getByLabel('Convênio da prévia').selectOption('G');
+    const preview = feature.locator('grid-table[data-demo="pricing-preview"]');
+    await preview.locator('.ngt-data-row').first().waitFor();
+    const downloadPromise = page.waitForEvent('download');
+    await feature.getByRole('button', {name: 'Exportar CSV LY_CUST'}).click();
+    const download = await downloadPromise;
+    const path = join(folder, 'preview.csv'); await download.saveAs(path);
+    const lines = (await readFile(path, 'utf8')).trim().split('\r\n');
+    assert.equal(lines.length, 4); assert.match(lines[0], /VALOR MATRICULA SERVICO M/);
+    assert.ok(lines.slice(1).every(line => line.includes('"0168"')));
+    await feature.screenshot({path: join(artifacts, 'preview.png')});
+  });
+  await stage('Bulk publication applies only to the selected course', async () => {
+    await feature.getByRole('button', {name: 'Cursos e currículos', exact: true}).click();
+    const response = await waitApi('/pricing/processes/p2027s1/publish', 'POST', () => feature.getByRole('button', {name: 'Publicar selecionados', exact: true}).click());
+    assert.equal((await response.json()).published, 2);
+    assert.equal((await get('/pricing/offers/marketing-12')).publicationVersion, 2);
+    assert.equal((await get('/pricing/offers/psicoterapia-12')).status, 'draft');
+  });
+  await stage('Create course/curriculum and persist workflow notes across reload', async () => {
+    await feature.getByRole('button', {name: 'Cursos e currículos', exact: true}).click();
+    await feature.getByRole('button', {name: '+ Novo curso', exact: true}).click();
+    const form = page.locator('.pcd-create');
+    await form.getByLabel('Código do novo curso').fill('123456'); await form.getByLabel('Nome do novo curso').fill('Curso de validação');
+    const response = await waitApi('/pricing/courses', 'POST', () => form.getByRole('button', {name: 'Criar curso', exact: true}).click());
+    assert.equal(response.status(), 201);
+    const saved = JSON.parse(await readFile(file, 'utf8'));
+    assert.ok(saved.pricingCourses.some(course => course.code === '123456'));
+    const courses = feature.locator('grid-table[data-demo="pricing"]');
+    await courses.getByRole('textbox', {name: 'Pesquisar na tabela', exact: true}).fill('Curso de validação');
+    const newRow = courses.locator(':scope > .ngt-scroll > cdk-table > .ngt-data-row').filter({hasText: 'Curso de validação'});
+    await newRow.getByRole('button', {name: '+ Novo currículo', exact: true}).click();
+    await form.getByLabel('Código do novo currículo').fill('TESTE_12');
+    const createdOffer = await waitApi('/pricing/offers', 'POST', () => form.getByRole('button', {name: 'Criar currículo', exact: true}).click());
+    assert.equal(createdOffer.status(), 201);
+    assert.equal((await createdOffer.json()).status, 'draft');
+    await page.reload(); await feature.locator('grid-table[data-demo="pricing"] .ngt-data-row').first().waitFor();
+    await manage('marketing-12'); await panel.getByRole('button', {name: 'Atividades', exact: true}).click();
+    await panel.getByRole('textbox', {name: 'Observação da configuração'}).fill('Valores conferidos na planilha.');
+    await waitApi('/pricing/offers/marketing-12/notes', 'POST', () => panel.getByRole('button', {name: 'Enviar observação'}).click());
+    await panel.locator('.pcd-history').getByText('Valores conferidos na planilha.', {exact: true}).waitFor();
+    await close();
+  });
+  await stage('Responsive aside and controls at 390px', async () => {
+    await page.setViewportSize({width: 390, height: 844});
+    await manage('marketing-12');
+    const box = await panel.boundingBox(); assert.ok(box.width <= 391 && box.x >= -1);
+    await panel.screenshot({path: join(artifacts, 'mobile.png')});
+    await close();
+  });
+  assert.deepEqual(errors, []);
+  console.log(JSON.stringify({result: 'PASS', scenarios: results.length, results}));
+} catch (error) {
+  await page.screenshot({path: join(artifacts, 'failure.png'), fullPage: true});
+  await writeFile(join(artifacts, 'failure.txt'), `${error.stack}\n${await page.locator('body').innerText()}`);
+  throw error;
+} finally {
+  await writeFile(join(artifacts, 'results.json'), JSON.stringify({results, errors}, null, 2));
+  await browser.close(); server.closeAllConnections(); await new Promise(resolve => server.close(resolve));
+  await rm(folder, {recursive: true, force: true});
+}

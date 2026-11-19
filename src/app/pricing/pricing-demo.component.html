@@ -1,0 +1,186 @@
+<section id="pricing-demo" class="pcd" aria-labelledby="pricing-title">
+  <header class="pcd-heading">
+    <div><span class="pcd-eyebrow">Exemplo completo · API REST + grid-table</span><h2 id="pricing-title">Configuração de cursos e valores</h2><p>Do Geral anterior à LY_CUST: currículos, convênios, financiamentos e unidades em uma configuração compartilhada.</p></div>
+    <a class="pcd-api-link" href="http://localhost:3000/pricing/bootstrap" target="_blank" rel="noopener">Ver API ↗</a>
+  </header>
+
+  @if (error() && !selectedOfferId() && !creator()) {<div class="pcd-message pcd-message--error" role="alert">{{ error() }} <button type="button" (click)="load()">Recarregar</button></div>}
+  @if (notice() && !selectedOfferId()) {<div class="pcd-message pcd-message--success" role="status">{{ notice() }}</div>}
+  @if (loading() && !data()) {<div class="pcd-loading" role="status">Carregando configurações da API…</div>}
+  @if (data(); as state) {
+    <div class="pcd-process-bar">
+      <label>Processo seletivo<select aria-label="Processo seletivo de preços" [ngModel]="state.process.id" (ngModelChange)="changeProcess($event)" [disabled]="loading() || saving()">@for (process of state.processes; track process.id) {<option [value]="process.id">{{ process.code }} · {{ process.name }}</option>}</select></label>
+      <div class="pcd-process-meta"><span>Parâmetros <strong>rev. {{ state.process.revision }}</strong></span><span class="pcd-api-dot">API conectada</span></div>
+      <button type="button" class="pcd-button" (click)="load()" [disabled]="loading() || saving()">↻ Atualizar</button>
+    </div>
+    <div class="pcd-stats">
+      <div><span>Currículos configurados</span><strong>{{ state.stats.offers }}</strong><small>{{ state.courses.length }} cursos no catálogo</small></div>
+      <div><span>Rascunhos</span><strong class="pcd-draft-text">{{ state.stats.draft }}</strong><small>Configurações em preparação</small></div>
+      <div><span>Em andamento</span><strong class="pcd-progress-text">{{ state.stats.inProgress }}</strong><small>Valores em conferência</small></div>
+      <div><span>Publicados</span><strong class="pcd-published-text">{{ state.stats.published }}</strong><small>Valores e parâmetros versionados</small></div>
+    </div>
+    <nav class="pcd-tabs" aria-label="Áreas da configuração">
+      <button type="button" [class.active]="tab() === 'courses'" [attr.aria-pressed]="tab() === 'courses'" (click)="selectTab('courses')">Cursos e currículos</button>
+      <button type="button" [class.active]="tab() === 'parameters'" [attr.aria-pressed]="tab() === 'parameters'" (click)="selectTab('parameters')">Parâmetros do processo</button>
+      <button type="button" [class.active]="tab() === 'preview'" [attr.aria-pressed]="tab() === 'preview'" (click)="selectTab('preview')">Prévia e geração LY_CUST</button>
+    </nav>
+
+    @if (tab() === 'courses') {
+      <div class="pcd-filters">
+        <label>Modalidade<select aria-label="Filtrar modalidade de preços" [ngModel]="modality()" (ngModelChange)="modality.set($event)"><option value="">Todas</option><option>Presencial</option><option>Semipresencial</option><option value="Online_AoVivo">On-line / ao vivo</option><option>EAD</option></select></label>
+        <label>Situação<select aria-label="Filtrar situação de preços" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)"><option value="">Todas</option><option value="draft">Rascunho</option><option value="in-progress">Em andamento</option><option value="published">Publicado</option></select></label>
+        <label>Grupo de unidades<select aria-label="Filtrar grupo de unidades" [ngModel]="groupFilter()" (ngModelChange)="groupFilter.set($event)"><option value="">Todos</option>@for (group of state.groups; track group.id) {<option [value]="group.id">{{ group.name }} · {{ group.count }}</option>}</select></label>
+        <button type="button" class="pcd-button pcd-button--primary" (click)="openCreator('course')">+ Novo curso</button>
+      </div>
+      @if (selectedCourses().size) {
+        <div class="pcd-selection"><strong>{{ selectedCourses().size }} curso(s) selecionado(s)</strong><span>A seleção também limita a prévia e a exportação.</span><button type="button" class="pcd-button" (click)="selectTab('preview')">Conferir seleção</button><button type="button" class="pcd-button pcd-button--primary" (click)="publishSelected()" [disabled]="saving()">Publicar selecionados</button><button type="button" class="pcd-link" (click)="toggleAllCourses(false)">Limpar</button></div>
+      }
+      <grid-table #coursesGrid data-demo="pricing" theme="unip" header-style="board" [row-accent]="true" [show-footer]="false"
+                  [columns]="courseColumns" [sub-columns]="offerColumns" [data]="filteredCourses()"
+                  (itemChanged)="onPricingItemChanged($event)"
+                  [has-sub-items]="true" sub-item-field="offers" [per-page]="6" [per-page-sub-item]="10" [is-loading]="loading()">
+        <div toolbar-left class="pcd-grid-toolbar"><label class="pcd-check"><input type="checkbox" aria-label="Selecionar cursos visíveis" [checked]="allCoursesSelected()" (change)="toggleAllCourses($any($event.target).checked)"> Selecionar cursos</label><span>Expanda o curso para configurar seus currículos.</span></div>
+        <nifty-grid-column column="course"><ng-template let-course><div class="pcd-course"><input type="checkbox" [attr.aria-label]="'Selecionar curso ' + course.code" [checked]="selectedCourses().has(course.id)" (click)="$event.stopPropagation()" (change)="toggleCourse(course.id, $any($event.target).checked)"><span class="pcd-code">{{ course.code }}</span><span class="pcd-ellipsis" [title]="course.name">{{ course.name }}</span></div></ng-template></nifty-grid-column>
+        <nifty-grid-column column="actions"><ng-template let-course><button type="button" class="pcd-mini-button" (click)="$event.stopPropagation(); openCreator('offer', course.id)">+ Novo currículo</button></ng-template></nifty-grid-column>
+        <nifty-subgrid-column column="modality"><ng-template let-offer><span>{{ modalityName(offer.modality) }}</span></ng-template></nifty-subgrid-column>
+        <nifty-subgrid-column column="units"><ng-template let-offer><button type="button" class="pcd-link" (click)="openOffer(offer, $event); panelTab.set('units')"><strong>{{ offer.unitCount }}</strong> unidades @if (offer.overrideCount) {<small>· {{ offer.overrideCount }} exceções</small>}</button></ng-template></nifty-subgrid-column>
+        <nifty-subgrid-column column="manage"><ng-template let-offer><button type="button" class="pcd-mini-button" [attr.aria-label]="'Gerenciar ' + offer.curriculum + ' ' + offer.id" (click)="openOffer(offer, $event)">Gerenciar ↗</button></ng-template></nifty-subgrid-column>
+      </grid-table>
+      <p class="pcd-help">Exemplo: Marketing Digital tem um currículo vinculado a 800 polos, com duas exceções de valores. Os vínculos usam grupos e as unidades são carregadas por página.</p>
+    }
+
+    @if (tab() === 'parameters' && parameters(); as params) {
+      <div class="pcd-section-heading"><div><h3>Regras compartilhadas do processo</h3><p>As alterações recalculam rascunhos e configurações em andamento. Cada publicação preserva seus parâmetros.</p></div><button type="button" class="pcd-button pcd-button--primary" (click)="saveParameters()" [disabled]="saving() || !parametersDirty()">Salvar parâmetros</button></div>
+      <div class="pcd-form-grid pcd-rule-inputs">
+        <label>Reajuste anual (%)<input type="number" min="0" max="100" step="0.01" aria-label="Reajuste anual percentual" [ngModel]="percent(params.annualAdjustment)" (ngModelChange)="changeParameter('annualAdjustment', $event)"><small>H = Geral anterior × (1 + reajuste)</small></label>
+        <label>Acréscimo da parcela sem desconto (%)<input type="number" min="0" max="500" step="0.0000001" aria-label="Acréscimo sem desconto percentual" [ngModel]="percent(params.grossUpRate)" (ngModelChange)="changeParameter('grossUpRate', $event)"><small>F = Geral anterior × (1 + acréscimo)</small></label>
+      </div>
+      <div class="pcd-section-heading"><div><h3>Convênios e descontos</h3><p>Empresa conveniada utiliza o Geral anterior; os demais descontos utilizam o Geral reajustado.</p></div><button type="button" class="pcd-button" (click)="addAgreement()">+ Convênio</button></div>
+      <div class="pcd-table-scroll"><table class="pcd-table"><thead><tr><th>Código</th><th>Convênio</th><th>Base de cálculo</th><th>Desconto (%)</th><th>Disponível</th></tr></thead><tbody>
+        @for (agreement of params.agreements; track $index; let i = $index) {
+          <tr><td><input class="pcd-code-input" [attr.aria-label]="'Código do convênio ' + i" [disabled]="['G','V','A','C'].includes(agreement.code)" [ngModel]="agreement.code" (ngModelChange)="changeAgreement(i, {code: $event})"></td>
+            <td><input [attr.aria-label]="'Nome do convênio ' + agreement.code" [ngModel]="agreement.name" (ngModelChange)="changeAgreement(i, {name: $event})"></td>
+            <td><span class="pcd-badge">{{ agreement.code === 'V' ? 'Geral anterior' : 'Geral atual' }}</span></td>
+            <td><input type="number" min="0" max="100" step="0.001" [disabled]="agreement.code === 'G'" [attr.aria-label]="'Desconto ' + agreement.code" [ngModel]="percent(agreement.discount)" (ngModelChange)="changeAgreement(i, {discount: $event / 100})"></td>
+            <td><input type="checkbox" [attr.aria-label]="'Ativar convênio ' + agreement.code" [disabled]="['G','V','A','C'].includes(agreement.code)" [ngModel]="agreement.active" (ngModelChange)="changeAgreement(i, {active: $event})"></td></tr>
+        }
+      </tbody></table></div>
+      <div class="pcd-section-heading"><div><h3>Planos de financiamento</h3><p>PGTO/PMT(taxa mensal; parcelas financiadas; −valor da categoria × parcelas-base).</p></div><button type="button" class="pcd-button" (click)="addFinancing()">+ Plano</button></div>
+      <div class="pcd-table-scroll"><table class="pcd-table"><thead><tr><th>Plano</th><th>Parcelas-base</th><th>Parcelas financiadas</th><th>Juros mensais (%)</th><th>Ativo</th></tr></thead><tbody>
+        @for (plan of params.plans; track plan.id; let i = $index) {
+          <tr><td><input [attr.aria-label]="'Nome do plano ' + plan.id" [ngModel]="plan.name" (ngModelChange)="changeFinancing(i, {name: $event})"></td>
+            <td><input type="number" min="1" max="60" [attr.aria-label]="'Parcelas-base ' + plan.id" [ngModel]="plan.baseInstallments" (ngModelChange)="changeFinancing(i, {baseInstallments: $event})"></td>
+            <td><input type="number" min="1" max="120" [attr.aria-label]="'Parcelas financiadas ' + plan.id" [ngModel]="plan.installments" (ngModelChange)="changeFinancing(i, {installments: $event})"></td>
+            <td><input type="number" min="0" max="20" step="0.01" [attr.aria-label]="'Juros ' + plan.id" [ngModel]="percent(plan.monthlyRate)" (ngModelChange)="changeFinancing(i, {monthlyRate: $event / 100})"></td>
+            <td><input type="checkbox" [attr.aria-label]="'Ativar plano ' + plan.id" [ngModel]="plan.active" (ngModelChange)="changeFinancing(i, {active: $event})"></td></tr>
+        }
+      </tbody></table></div>
+      <details class="pcd-rate"><summary>Simulador de taxa implícita · equivalente à função TAXA/RATE</summary><div class="pcd-form-grid">
+        <label>Mensalidade-base<input type="number" [(ngModel)]="rateForm.monthly" min="0.01" step="0.01"></label><label>Parcelas-base<input type="number" [(ngModel)]="rateForm.baseInstallments" min="1"></label><label>Parcelas financiadas<input type="number" [(ngModel)]="rateForm.installments" min="1"></label><label>Prestação desejada<input type="number" [(ngModel)]="rateForm.payment" min="0.01" step="0.01"></label>
+      </div><button type="button" class="pcd-button" (click)="calculateRate()">Calcular taxa</button>@if (rateResult(); as result) {<p role="status">Taxa mensal: <strong>{{ percent(result.rate) | number:'1.4-6' }}%</strong> · Fator: {{ result.factor | number:'1.6-6' }}</p>}</details>
+      <div class="pcd-parameter-footer"><span>{{ parametersDirty() ? 'Parâmetros com alterações pendentes' : 'Parâmetros sincronizados' }}</span><button type="button" class="pcd-button pcd-button--primary" (click)="saveParameters()" [disabled]="saving() || !parametersDirty()">Salvar alterações do processo</button></div>
+    }
+
+    @if (tab() === 'preview') {
+      <div class="pcd-section-heading"><div><h3>Conferência da LY_CUST</h3><p>Curso × currículo × unidade × plano × convênio. A API gera somente a página solicitada.</p></div><button type="button" class="pcd-button pcd-button--primary" (click)="exportCsv()" [disabled]="saving()">{{ saving() ? 'Gerando…' : 'Exportar CSV LY_CUST' }}</button></div>
+      <div class="pcd-filters">
+        <label>Origem<select aria-label="Origem da prévia" [ngModel]="previewSource()" (ngModelChange)="previewSource.set($event)"><option value="working">Configurações atuais</option><option value="published">Últimas publicações</option></select></label>
+        <label>Currículo<select aria-label="Currículo da prévia" [ngModel]="previewOffer()" (ngModelChange)="previewOffer.set($event)"><option value="">Todos</option>@for (course of state.courses; track course.id) {@for (offer of course.offers; track offer.id) {<option [value]="offer.id">{{ course.code }} · {{ offer.curriculum }}</option>}}</select></label>
+        <label>Unidade<input type="text" placeholder="Código, ex.: 0168" aria-label="Unidade da prévia" [ngModel]="previewUnit()" (ngModelChange)="previewUnit.set($event)"></label>
+        <label>Convênio<select aria-label="Convênio da prévia" [ngModel]="previewAgreement()" (ngModelChange)="previewAgreement.set($event)"><option value="">Todos</option>@for (agreement of state.process.agreements; track agreement.code) {<option [value]="agreement.code">{{ agreement.code }} · {{ agreement.name }}</option>}</select></label>
+        <label>Pagamento<select aria-label="Pagamento da prévia" [ngModel]="previewPlan()" (ngModelChange)="previewPlan.set($event)"><option value="">Todos</option><option value="standard">Padrão do currículo</option>@for (plan of state.process.plans; track plan.id) {<option [value]="plan.id">{{ plan.name }}</option>}</select></label>
+      </div>
+      <div class="pcd-preview-note">{{ selectedCourses().size ? 'Geração parcial: ' + selectedCourses().size + ' curso(s) selecionado(s).' : 'Geração para todos os cursos do processo.' }} <strong>{{ previewGrid()?.totalItems() ?? 0 | number }} registros</strong> · Pesquisa por curso ou currículo.</div>
+      <grid-table #pricingPreviewGrid data-demo="pricing-preview" theme="unip" appearance="clean" header-style="muted" [show-footer]="false" [columns]="previewColumns" [remote]="previewRemote()" [per-page]="20" [show-per-page]="true" [per-page-options]="[20, 50, 100]" />
+    }
+  }
+</section>
+
+@if (selectedOffer(); as offer) {
+  <div class="pcd-backdrop" (click)="closeOffer()"></div>
+  <aside class="pcd-panel" role="dialog" aria-modal="true" aria-labelledby="pricing-panel-title" cdkTrapFocus [cdkTrapFocusAutoCapture]="true" (keydown.escape)="$event.stopPropagation(); closeOffer()">
+    <header class="pcd-panel-heading"><div><span class="pcd-eyebrow">{{ data()?.process?.code }} / {{ selectedCourse()?.code }} / {{ offer.curriculum }}</span><h2 id="pricing-panel-title">{{ selectedCourse()?.name }}</h2><div class="pcd-panel-meta"><span>{{ offer.durationMonths }} meses · {{ modalityName(offer.modality) }}</span><span class="pcd-status" [attr.data-status]="offer.status">{{ statusName(offer.status) }}</span>@if (offer.publicationVersion) {<span>Publicação v{{ offer.publicationVersion }}</span>}</div></div><button type="button" class="pcd-close" aria-label="Fechar configuração de preços" (click)="closeOffer()">×</button></header>
+    <nav class="pcd-tabs pcd-panel-tabs" aria-label="Detalhes do currículo"><button type="button" [class.active]="panelTab() === 'values'" (click)="panelTab.set('values')">Valores e pagamentos</button><button type="button" [class.active]="panelTab() === 'units'" (click)="panelTab.set('units')">Unidades <span>{{ offer.unitCount }}</span></button><button type="button" [class.active]="panelTab() === 'history'" (click)="panelTab.set('history'); loadEvents()">Atividades</button></nav>
+    <div class="pcd-panel-body">
+      @if (error()) {<div class="pcd-message pcd-message--error" role="alert">{{ error() }}<button type="button" class="pcd-button" (click)="reloadPanel()">Recarregar configuração</button></div>}
+      @if (notice()) {<div class="pcd-message pcd-message--success" role="status">{{ notice() }}</div>}
+      @if (published()) {<div class="pcd-published-banner">Publicação v{{ offer.publicationVersion }} preservada. Crie uma revisão para alterar valores, planos ou unidades.</div>}
+      @if (panelTab() === 'values' && draft(); as form) {
+        @if (priceUnit(); as unit) {<div class="pcd-unit-context"><span>Consulta da unidade <strong>{{ unit.name }}</strong>. O preço próprio é alterado na aba Unidades.</span><button type="button" class="pcd-button" (click)="useUnit(null)">Editar padrão do currículo</button></div>}
+        <fieldset class="pcd-fieldset" [disabled]="published() || !!priceUnit()">
+        <div class="pcd-form-grid">
+          <label>Código do currículo<input [ngModel]="form.curriculum" (ngModelChange)="patchDraft({curriculum: $event})" [disabled]="published()" aria-label="Código do currículo"></label>
+          <label>Modalidade<select [ngModel]="form.modality" (ngModelChange)="patchDraft({modality: $event})" [disabled]="published()" aria-label="Modalidade do currículo"><option>Presencial</option><option>Semipresencial</option><option value="Online_AoVivo">On-line / ao vivo</option><option>EAD</option></select></label>
+          <label>Duração (meses)<input type="number" min="1" max="60" [ngModel]="form.durationMonths" (ngModelChange)="patchDraft({durationMonths: $event})" [disabled]="published()" aria-label="Duração do currículo"></label>
+          <label>Parcelas-base<input type="number" min="1" max="60" [ngModel]="form.standardInstallments" (ngModelChange)="changeBaseInstallments($event)" [disabled]="published()" aria-label="Parcelas-base do currículo"></label>
+          <label>Geral anterior (R$)<input type="number" min="0.01" step="0.01" [ngModel]="form.previousGeneral" (ngModelChange)="patchDraft({previousGeneral: $event})" [disabled]="published()" aria-label="Geral anterior do currículo"><small>Entrada da planilha · coluna I</small></label>
+          <label>Forma de pagamento<input [ngModel]="form.paymentMethod" (ngModelChange)="patchDraft({paymentMethod: $event})" [disabled]="published()" aria-label="Forma de pagamento do currículo"><small>Código de integração do Lyceum</small></label>
+        </div>
+        <label class="pcd-check pcd-treatment"><input type="checkbox" [ngModel]="form.treatAsPresential" (ngModelChange)="patchDraft({treatAsPresential: $event})" [disabled]="published()"> Tratamento especial: considerar como presencial</label>
+        <h3>Financiamentos disponíveis neste currículo</h3>
+        <div class="pcd-plan-options"><span class="pcd-plan-option pcd-plan-option--base">Padrão {{ form.standardInstallments }}x · sem juros</span>@for (plan of eligiblePlans(); track plan.id) {<label class="pcd-plan-option"><input type="checkbox" [checked]="form.planIds.includes(plan.id)" (change)="togglePlan(plan.id, $any($event.target).checked)" [disabled]="published()"> {{ plan.installments }}x · {{ percent(plan.monthlyRate) }}% a.m.</label>}</div>
+        </fieldset>
+        <div class="pcd-section-heading"><div><h3>Matriz de valores</h3><p>{{ priceUnit() ? 'Valores aplicados à unidade ' + priceUnit()!.name : 'Padrão compartilhado do currículo' }} · Clique em uma parcela para ver a composição.</p></div>@if (priceUnit()) {<button type="button" class="pcd-button" (click)="useUnit(null)">Ver padrão do currículo</button>}</div>
+        @if (priceUnit()) {<p class="pcd-help">Esta consulta aplica o Geral anterior da unidade. As regras de convênios são compartilhadas pelo currículo e podem ser editadas em “Ver padrão do currículo”.</p>}
+        @if (calculating()) {<p class="pcd-calculating" role="status">Calculando na API…</p>}
+        @if (calculationError()) {<div class="pcd-message pcd-message--error" role="alert">{{ calculationError() }}</div>}
+        @if (calculation(); as matrix) {
+          <div class="pcd-price-summary"><div><span>Geral atual · H</span><strong>{{ money(matrix.base.general) }}</strong></div><div><span>Parcela sem desconto · F</span><strong>{{ money(matrix.base.withoutDiscount) }}</strong></div><div><span>Desconto unidade · G</span><strong>{{ money(matrix.base.unitDiscount) }}</strong></div><div><span>Origem</span><strong class="pcd-small-value">{{ matrix.origin }}</strong></div></div>
+          <div class="pcd-table-scroll"><table class="pcd-table pcd-matrix"><thead><tr><th>Convênio / tipo</th><th>Regra de desconto</th>@for (plan of matrix.plans; track plan.id) {<th>{{ plan.standard ? 'Padrão' : 'Financiado' }} {{ plan.installments }}x<small>{{ percent(plan.monthlyRate) }}% a.m.</small></th>}</tr></thead><tbody>
+            @for (row of matrix.rows; track row.id) {
+              <tr [class.pcd-general-row]="row.code === 'G'"><td><strong>{{ row.name }}</strong><small>{{ row.code }} · Base: {{ row.basis === 'previous' ? 'Geral anterior' : 'Geral atual' }}</small></td>
+                <td>@if (row.code === 'G') {<span class="pcd-badge">Sem desconto</span>} @else {<div class="pcd-discount-rule"><input type="number" min="0" max="100" step="0.001" [attr.aria-label]="'Desconto do currículo ' + row.code" [ngModel]="percent(form.agreementOverrides[row.code] ?? row.discount)" (ngModelChange)="customizeAgreement(row.code, $event / 100)" [disabled]="published() || !!priceUnit()"><span>%</span></div>@if (!row.inherited) {<button type="button" class="pcd-link" (click)="customizeAgreement(row.code, null)" [disabled]="published() || !!priceUnit()">Restaurar padrão</button>} @else {<small>Padrão do processo</small>}}</td>
+                @for (cell of row.cells; track cell.planId) {<td><button type="button" class="pcd-price-cell" [attr.aria-label]="'Composição ' + row.code + ' ' + cell.installments + 'x'" (click)="showBreakdown(cell)"><strong>{{ money(cell.finalInstallment) }}</strong><small>Total {{ money(cell.financedTotal) }}</small></button></td>}
+              </tr>
+            }
+          </tbody></table></div>
+          <p class="pcd-help">Totais usam a precisão integral da planilha. Os valores exibidos são arredondados para centavos.</p>
+        }
+        @if (breakdown(); as cell) {
+          <section #breakdownElement class="pcd-breakdown" tabindex="-1" aria-label="Memória de cálculo"><div class="pcd-section-heading"><h3>{{ cell.agreementName }} · {{ cell.installments }}x</h3><button type="button" class="pcd-link" (click)="breakdown.set(null)">Fechar composição</button></div><div class="pcd-breakdown-grid">
+            <div><span>Geral anterior</span><strong>{{ money(cell.previousGeneral) }}</strong></div><div><span>Geral reajustado</span><strong>{{ money(cell.general) }}</strong></div><div><span>Base do desconto</span><strong>{{ money(cell.discountBase) }}</strong></div><div><span>Desconto especial (M)</span><strong>{{ money(cell.specialDiscount) }}</strong></div><div><span>Principal financiado</span><strong>{{ money(cell.principal) }}</strong></div><div><span>Juros totais</span><strong>{{ money(cell.interestTotal) }}</strong></div><div><span>Parcela final (N)</span><strong>{{ money(cell.finalInstallment) }}</strong></div><div><span>Sem desconto (K)</span><strong>{{ money(cell.grossInstallment) }}</strong></div><div><span>Semestre (J)</span><strong>{{ money(cell.semester) }}</strong></div><div><span>Bolsa financiamento (O)</span><strong>{{ money(cell.financingGrant) }}</strong></div><div><span>Serviço S (P)</span><strong>{{ money(cell.serviceS) }}</strong></div><div><span>Serviço M (Q)</span><strong>{{ money(cell.serviceM) }}</strong></div>
+          </div><p>Financiamento: PGTO({{ percent(cell.monthlyRate) }}% a.m.; {{ cell.installments }}; −principal). Arredondamento na saída: duas casas, meio para par.</p></section>
+        }
+      }
+
+      @if (panelTab() === 'units') {
+        <div class="pcd-section-heading"><div><h3>Vínculos e exceções por unidade</h3><p>{{ offer.unitCount }} unidades vinculadas · {{ offer.overrideCount }} com valores personalizados. Grupos sobrepostos não duplicam unidades.</p></div></div>
+        <div class="pcd-group-options">@for (group of data()!.groups; track group.id) {<label><input type="checkbox" [attr.aria-label]="'Vincular grupo ' + group.name" [checked]="linkGroups().includes(group.id)" (change)="toggleGroup(group.id, $any($event.target).checked)" [disabled]="published() || saving()"><strong>{{ group.name }}</strong><span>{{ group.count }} unidades</span></label>}</div>
+        <div class="pcd-unit-link-search"><label>Adicionar unidade individual<input type="search" placeholder="Código ou nome" [ngModel]="unitSearch()" (ngModelChange)="unitSearch.set($event)" [disabled]="published()" aria-label="Buscar unidade para vincular"></label><button type="button" class="pcd-button" (click)="findUnits()" [disabled]="published()">Buscar unidades</button></div>
+        @if (unitResults().length) {<div class="pcd-unit-results">@for (unit of unitResults(); track unit.id) {<button type="button" (click)="addUnit(unit)">{{ unit.code }} · {{ unit.name }} <strong>+ Vincular</strong></button>}</div>}
+        @if (linkUnits().length) {<div class="pcd-direct-units">Vínculos individuais: @for (id of linkUnits(); track id) {<button type="button" (click)="removeDirectUnit(id)" [disabled]="published()">{{ id }} ×</button>}</div>}
+        @if (excludedUnits().length) {<div class="pcd-direct-units">Excluídas dos vínculos: @for (id of excludedUnits(); track id) {<button type="button" (click)="toggleExcludedUnit(id)" [disabled]="published()">{{ id }} · Reincluir</button>}</div>}
+        <div class="pcd-unit-actions"><button type="button" class="pcd-button pcd-button--primary" (click)="saveLinks()" [disabled]="published() || saving() || !linksDirty() || dirty()">Salvar vínculos</button><label class="pcd-check"><input type="checkbox" [ngModel]="onlyExceptions()" (ngModelChange)="onlyExceptions.set($event)"> Somente exceções</label></div>
+        <div class="pcd-unit-bulk"><button type="button" class="pcd-button" (click)="selectUnitPage()" [disabled]="published()">Selecionar página</button><span>{{ selectedUnits().size }} selecionada(s)</span><input type="number" min="0.01" step="0.01" placeholder="Geral anterior (R$)" aria-label="Valor personalizado das unidades" [ngModel]="overridePrice()" (ngModelChange)="overridePrice.set($event)" [disabled]="published()"><button type="button" class="pcd-button" (click)="applyUnitPrice()" [disabled]="published() || saving() || dirty() || linksDirty() || !selectedUnits().size || !overridePrice()">Aplicar exceção</button><button type="button" class="pcd-button" (click)="applyUnitPrice(true)" [disabled]="published() || saving() || dirty() || linksDirty() || !selectedUnits().size">Restaurar padrão</button></div>
+        @if (dirty()) {<p class="pcd-help">Salve os valores pendentes para aplicar alterações de unidades.</p>}
+        <grid-table #unitsGrid data-demo="pricing-units" appearance="clean" theme="unip" header-style="muted" [show-footer]="false" [columns]="unitColumns" [remote]="unitsRemote()" [per-page]="15" [show-per-page]="true" [per-page-options]="[15, 30, 50]">
+          <nifty-grid-column column="pick"><ng-template let-unit><input type="checkbox" [attr.aria-label]="'Selecionar unidade ' + unit.code" [checked]="selectedUnits().has(unit.id)" (change)="toggleUnit(unit.id, $any($event.target).checked)" [disabled]="published()"></ng-template></nifty-grid-column>
+          <nifty-grid-column column="unit"><ng-template let-unit><span class="pcd-code">{{ unit.code }}</span> <span class="pcd-ellipsis">{{ unit.name }}</span></ng-template></nifty-grid-column>
+          <nifty-grid-column column="origin"><ng-template let-unit><span class="pcd-badge" [class.pcd-badge--custom]="unit.personalized">{{ unit.personalized ? 'Personalizado' : 'Padrão do currículo' }}</span></ng-template></nifty-grid-column>
+          <nifty-grid-column column="view"><ng-template let-unit><div class="pcd-unit-actions"><button type="button" class="pcd-link" (click)="useUnit(unit)">Ver valores ↗</button><button type="button" class="pcd-link" (click)="toggleExcludedUnit(unit.id)" [disabled]="published()">{{ excludedUnits().includes(unit.id) ? 'Reincluir' : 'Desvincular' }}</button></div></ng-template></nifty-grid-column>
+        </grid-table>
+      }
+      @if (panelTab() === 'history') {
+        <div class="pcd-section-heading"><h3>Histórico da configuração</h3><button type="button" class="pcd-button" (click)="loadEvents()">Atualizar histórico</button></div>
+        <label class="pcd-note">Observação<textarea rows="3" placeholder="Registre uma observação sobre os valores…" [ngModel]="noteDraft()" (ngModelChange)="noteDraft.set($event)" aria-label="Observação da configuração"></textarea></label><button type="button" class="pcd-button pcd-button--primary" (click)="addNote()" [disabled]="saving() || !noteDraft().trim()">Enviar observação</button>
+        <ol class="pcd-history">@for (event of events(); track event.id) {<li><span class="pcd-history-dot" [attr.data-kind]="event.kind"></span><div><strong>{{ event.text }}</strong>@if (event.detail) {<p>{{ event.detail }}</p>}<small>{{ event.author }} · {{ date(event.createdAt) }}</small></div></li>} @empty {<li>Nenhuma atividade registrada.</li>}</ol>
+      }
+    </div>
+    <footer class="pcd-panel-footer"><span>{{ dirty() || linksDirty() ? 'Alterações ainda não salvas' : 'Configuração sincronizada com a API' }}</span><div>
+      @if (published()) {<button type="button" class="pcd-button pcd-button--primary" (click)="transition('revision')" [disabled]="saving()">Criar revisão</button>}
+      @else {<button type="button" class="pcd-button" (click)="transition('status', offer.status === 'in-progress' ? 'draft' : 'in-progress')" [disabled]="saving() || dirty() || linksDirty()">{{ offer.status === 'in-progress' ? 'Voltar a rascunho' : 'Marcar em andamento' }}</button><button type="button" class="pcd-button" (click)="saveOffer()" [disabled]="saving() || (!dirty() && !linksDirty()) || calculating() || !!calculationError()">Salvar alterações</button><button type="button" class="pcd-button pcd-button--primary" (click)="transition('publish')" [disabled]="saving() || dirty() || linksDirty() || calculating() || !!calculationError()">Publicar currículo</button>}
+    </div></footer>
+  </aside>
+}
+
+@if (creator(); as kind) {
+  <div class="pcd-backdrop"></div><section class="pcd-create" role="dialog" aria-modal="true" aria-labelledby="pricing-create-title" cdkTrapFocus [cdkTrapFocusAutoCapture]="true" (keydown.escape)="!saving() && creator.set(null)">
+    <header><h2 id="pricing-create-title">{{ kind === 'course' ? 'Novo curso' : 'Novo currículo' }}</h2><button type="button" class="pcd-close" aria-label="Fechar cadastro de preços" (click)="creator.set(null)" [disabled]="saving()">×</button></header>
+    @if (error()) {<div class="pcd-message pcd-message--error" role="alert">{{ error() }}</div>}
+    <div class="pcd-form-grid">@if (kind === 'course') {<label>Código Lyceum<input [(ngModel)]="newCourse.code" aria-label="Código do novo curso"></label><label>Área<input [(ngModel)]="newCourse.area" aria-label="Área do novo curso"></label><label class="pcd-full">Nome do curso<input [(ngModel)]="newCourse.name" aria-label="Nome do novo curso"></label>}
+      @else {<label class="pcd-full">Curso<select [(ngModel)]="newOffer.courseId" aria-label="Curso do novo currículo">@for (course of data()!.courses; track course.id) {<option [value]="course.id">{{ course.code }} · {{ course.name }}</option>}</select></label><label class="pcd-full">Código do currículo<input [(ngModel)]="newOffer.curriculum" aria-label="Código do novo currículo"></label><label>Duração em meses<input type="number" min="1" max="60" [(ngModel)]="newOffer.durationMonths" aria-label="Duração do novo currículo"></label><label>Parcelas-base<input type="number" min="1" max="60" [(ngModel)]="newOffer.standardInstallments" aria-label="Parcelas do novo currículo"></label><label>Geral anterior (R$)<input type="number" min="0.01" step="0.01" [(ngModel)]="newOffer.previousGeneral" aria-label="Valor do novo currículo"></label><label>Modalidade<select [(ngModel)]="newOffer.modality"><option>Presencial</option><option>Semipresencial</option><option value="Online_AoVivo">On-line / ao vivo</option><option>EAD</option></select></label><label class="pcd-full">Grupo inicial de unidades<select [(ngModel)]="newOffer.groupId">@for (group of data()!.groups; track group.id) {<option [value]="group.id">{{ group.name }} · {{ group.count }}</option>}</select></label>}
+    </div><footer><button type="button" class="pcd-button" (click)="creator.set(null)" [disabled]="saving()">Cancelar</button><button type="button" class="pcd-button pcd-button--primary" (click)="create()" [disabled]="saving()">Criar {{ kind === 'course' ? 'curso' : 'currículo' }}</button></footer>
+  </section>
+}
+
+

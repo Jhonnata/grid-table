@@ -1,0 +1,14 @@
+/* -- DISABLE THE SIDEBAR BACKDROP -- */
+/* ---------------------------------------------- */
+
+.sb--bd-0.sb--show {
+   &:before {
+      opacity: 0;
+      pointer-events: none;
+      visibility: hidden;
+   }
+
+   .sidebar {
+      box-shadow: var( --#{ $nifty-prefix }sidebar-shadow );
+   }
+}
