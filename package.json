@@ -1,0 +1,56 @@
+{
+  "name": "@algures/grid-table",
+  "version": "0.0.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Jhonnata/grid-table.git"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "sideEffects": false,
+  "main": "./dist/fesm2022/algures-grid-table.mjs",
+  "module": "./dist/fesm2022/algures-grid-table.mjs",
+  "types": "./dist/types/algures-grid-table.d.ts",
+  "files": [
+    "dist"
+  ],
+  "peerDependencies": {
+    "@angular/animations": "*",
+    "@angular/cdk": "*",
+    "@angular/common": "*",
+    "@angular/core": "*",
+    "@angular/forms": "*",
+    "@angular/material": "*",
+    "@ngrx/signals": "^22.0.0",
+    "moment": "*",
+    "rxjs": "*"
+  },
+  "dependencies": {
+    "guid-typescript": "^1.0.9",
+    "tslib": "^2.8.0"
+  },
+  "devDependencies": {
+    "@angular/animations": "^22.3.0",
+    "@angular/cdk": "^22.3.0",
+    "@angular/common": "^22.3.0",
+    "@angular/compiler": "^22.3.0",
+    "@angular/compiler-cli": "^22.3.0",
+    "@angular/core": "^22.3.0",
+    "@angular/forms": "^22.3.0",
+    "@angular/material": "^22.3.0",
+    "@angular/platform-browser": "22.3.0",
+    "@ngrx/signals": "^22.0.1",
+    "guid-typescript": "^1.0.9",
+    "moment": "^2.30.0",
+    "ng-packagr": "^22.3.0",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.8.0",
+    "typescript": "~6.0.3"
+  },
+  "scripts": {
+    "build": "ng-packagr -p ng-package.json -c tsconfig.lib.json",
+    "prepare": "npm run build"
+  }
+}

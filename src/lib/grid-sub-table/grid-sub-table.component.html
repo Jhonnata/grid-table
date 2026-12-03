@@ -1,0 +1,404 @@
+<div class="ngt-subtable-toolbar">
+  <ng-content select="[toolbar]"></ng-content>
+  <ng-container [ngTemplateOutlet]="toolbarTemplate()" [ngTemplateOutletContext]="toolbarContext()"></ng-container>
+  <div class="ngt-subtable-toolbar__slot">
+    <ng-content select="[toolbar-left]"></ng-content>
+    <ng-container [ngTemplateOutlet]="toolbarLeftTemplate()"
+                  [ngTemplateOutletContext]="toolbarContext()"></ng-container>
+  </div>
+  <div class="ngt-subtable-toolbar__slot ngt-subtable-toolbar__slot--right">
+    <ng-content select="[toolbar-right]"></ng-content>
+    <ng-container [ngTemplateOutlet]="toolbarRightTemplate()"
+                  [ngTemplateOutletContext]="toolbarContext()"></ng-container>
+    @if (showSearch()) {
+    <div class="ngt-search">
+      <input type="text" [value]="searchText()" (input)="applyFilter($event)" autocomplete="off"
+             placeholder="Pesquisar" aria-label="Pesquisar na sub-table">
+    </div>
+    }
+
+    @if (showReload()) {
+    <button type="button" class="ngt-icon-button" (click)="reload()" aria-label="Recarregar sub-table">
+      <i class="pli-reload-2 fs-5"></i>
+    </button>
+    }
+  </div>
+</div>
+@if (_isServer) {
+  <ng-content/>
+}
+@if (loadError()) {
+  <div class="ngt-load-error" role="alert">
+    <span>{{ loadError() }}</span>
+    <button type="button" class="ngt-btn ngt-btn--sm" (click)="reload()">Tentar novamente</button>
+  </div>
+}
+<div class="ngt-subtable-frame grid-subtable-scroll-hints"
+     [class.has-scroll-right]="canScrollRight()">
+  <div cdkScrollable #scrollViewport class="grid-subtable-scroll">
+    <cdk-table #subGridRoot class="ngt-table ngt-sub-table grid-sub-table" [attr.data-ngt-column-layout]="allColumnsHaveConfiguredWidths() ? 'fixed' : 'fluid'" [dataSource]="dataSource" [trackBy]="trackByRow" nySort
+               role="grid" tabindex="0" [attr.aria-busy]="isLoading() ? 'true' : 'false'">
+      <ng-container cdkColumnDef="arrow">
+        <cdk-header-cell class="ngt-cell ngt-connector-cell" [class.sticky-feature]="hasStickyColumns()" *cdkHeaderCellDef>
+          <span class="ngt-connector ngt-connector--header" aria-hidden="true"></span>
+        </cdk-header-cell>
+        <cdk-cell *cdkCellDef="let element" class="ngt-cell ngt-connector-cell" [class.sticky-feature]="hasStickyColumns()">
+          <span class="ngt-connector" aria-hidden="true"></span>
+        </cdk-cell>
+      </ng-container>
+      @for (subColumn of renderColumns(); track subColumn.columnDef; let subColIndex = $index; ) {
+        <ng-container cdkColumnDef="{{subColumn.columnDef}}">
+          <cdk-header-cell [class.sticky-feature]="subColumn.sticky"
+                           [class.ngt-column-sized]="columnSizing.widths().has(subColumn.columnDef)"
+                           [class.ngt-last-sticky]="isLastStickyColumn(subColumn)"
+                           [class.ngt-first-render-column]="subColIndex === 0"
+                           [class.nifty-grid-first-column]="isFirstDataColumn(subColumn, subColIndex)"
+                           [class.no-padding]="subColumn.options?.utility === 'selection' || ['switcher', 'status', 'person', 'comment'].includes(subColumn.type)"
+                           [ngClass]="(subColumn.class)"
+                           [ngStyle]="getColumnStyle(subColumn)"
+                            class="nifty-flex-cell header-grid ngt-cell ngt-header-cell"
+                            [attr.data-column-def]="subColumn.columnDef"
+                           *cdkHeaderCellDef [ny-sort-header]="subColumn.columnDef" [disabled]="!subColumn.sort">
+            @if (subColumn.options?.utility === 'selection') {
+              <div class="ngt-selection-cell">
+                <input type="checkbox" class="ngt-selection-checkbox"
+                       aria-label="Selecionar todas as linhas visíveis"
+                       [checked]="allVisibleRowsSelected()"
+                       [indeterminate]="someVisibleRowsSelected()"
+                       (click)="$event.stopPropagation()"
+                       (change)="toggleVisibleRows($event)" />
+              </div>
+            } @else if (subColumn.type == 'comment') {
+              <div class="ngt-flex ngt-align-center ngt-justify-center ngt-w-full">
+                <svg viewBox="0 0 20 20" fill="currentColor" width="22" height="22">
+                  <path
+                    d="M10.4339 1.95001C11.5975 1.94802 12.7457 2.2162 13.7881 2.73345C14.8309 3.25087 15.7392 4.0034 16.4416 4.93172C17.1439 5.86004 17.6211 6.93879 17.8354 8.08295C18.0498 9.22712 17.9955 10.4054 17.6769 11.525C17.3582 12.6447 16.7839 13.675 15.9992 14.5348C15.2144 15.3946 14.2408 16.0604 13.1549 16.4798C12.0689 16.8991 10.9005 17.0606 9.74154 16.9514C8.72148 16.8553 7.73334 16.5518 6.83716 16.0612L4.29488 17.2723C3.23215 17.7786 2.12265 16.6693 2.6287 15.6064L3.83941 13.0637C3.26482 12.0144 2.94827 10.8411 2.91892 9.64118C2.88616 8.30174 3.21245 6.97794 3.86393 5.80714C4.51541 4.63635 5.46834 3.66124 6.62383 2.98299C7.77896 2.30495 9.09445 1.9483 10.4339 1.95001ZM10.4339 1.95001C10.4343 1.95001 10.4347 1.95001 10.4351 1.95001L10.434 2.70001L10.4326 1.95001C10.433 1.95001 10.4334 1.95001 10.4339 1.95001ZM13.1214 4.07712C12.2867 3.66294 11.3672 3.44826 10.4354 3.45001L10.4329 3.45001C9.3608 3.44846 8.30778 3.73387 7.38315 4.2766C6.45852 4.81934 5.69598 5.59963 5.17467 6.5365C4.65335 7.47337 4.39226 8.53268 4.41847 9.6045C4.44469 10.6763 4.75726 11.7216 5.32376 12.6319C5.45882 12.8489 5.47405 13.1198 5.36416 13.3506L4.28595 15.6151L6.54996 14.5366C6.78072 14.4266 7.05158 14.4418 7.26863 14.5768C8.05985 15.0689 8.95456 15.3706 9.88225 15.458C10.8099 15.5454 11.7452 15.4162 12.6145 15.0805C13.4837 14.7448 14.2631 14.2119 14.8912 13.5236C15.5194 12.8354 15.9791 12.0106 16.2341 11.1144C16.4892 10.2182 16.5327 9.27504 16.3611 8.35918C16.1895 7.44332 15.8075 6.57983 15.2453 5.83674C14.6831 5.09366 13.9561 4.49129 13.1214 4.07712Z"
+                    fill="currentColor" fill-rule="evenodd" clip-rule="evenodd"></path>
+                </svg>
+              </div>
+            } @else if (subColumn.type === 'switcher' && subColumn.bulkUpdate) {
+              <div class="ngt-header-layout ngt-flex ngt-align-center ngt-w-full"
+                   [style.justify-content]="getColumnStyle(subColumn)['justify-content']">
+                <span class="nifty-cell-header" [title]="subColumn.text">{{ subColumn.text }}</span>
+                <button type="button" class="ngt-header-action ngt-header-bulk-action" aria-label="Opções de atualização em massa" (keydown)="$event.stopPropagation()"
+                         (click)="$event.stopPropagation(); onBulkSwitcherTrigger(subColumn, $event)"
+                        matTooltip="Opções de atualização em massa">
+                  <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2v9m-3-3 3 3 3-3M9 3h5M9 7h5M2 14h12" /></svg>
+                </button>
+              </div>
+            } @else {
+              <div class="ngt-header-layout ngt-flex ngt-align-center ngt-w-full"
+                   [style.justify-content]="getColumnStyle(subColumn)['justify-content']">
+                <span class="nifty-cell-header" [title]="subColumn.text">{{ subColumn.text }}</span>
+                @if (subColumn.headerDescription) {
+                  <button type="button" class="ngt-header-action ngt-header-info" [matTooltip]="subColumn.headerDescription" [attr.aria-label]="subColumn.headerDescription" (keydown)="$event.stopPropagation()" (click)="$event.stopPropagation()">ⓘ</button>
+                }
+                @if (subColumn.bulkUpdate) {
+                  <button type="button" class="ngt-header-action ngt-header-bulk-action" aria-label="Aplicar valor a todas as linhas" (keydown)="$event.stopPropagation()"
+                          (click)="$event.stopPropagation(); openBulkEditor($event, subColumn)"
+                          matTooltip="Aplicar valor a todas as linhas">
+                    <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2v9m-3-3 3 3 3-3M9 3h5M9 7h5M2 14h12" /></svg>
+                  </button>
+                }
+              </div>
+            }
+            <grid-column-resize [column]="subColumn" [enabled]="resizableColumns()"
+                                [width]="columnSizing.widths().get(subColumn.columnDef) ?? null"
+                                (widthChange)="resizeColumn(subColumn, $event)" />
+
+          </cdk-header-cell>
+          <ng-template cdkCellDef let-element>
+            @let cellSaving = isCellSaving(element, subColumn);
+            @let cellError = isCellError(element, subColumn);
+            <cdk-cell [class.sticky-feature]="subColumn.sticky"
+                      [class.ngt-column-sized]="columnSizing.widths().has(subColumn.columnDef)"
+                      [class.ngt-last-sticky]="isLastStickyColumn(subColumn)"
+                      [class.ngt-first-render-column]="subColIndex === 0"
+                      [class.nifty-grid-first-column]="isFirstDataColumn(subColumn, subColIndex)"
+                      [class.no-padding]="subColumn.options?.utility === 'selection' || ['switcher', 'status', 'person', 'comment'].includes(subColumn.type)"
+                      [class.ngt-status-cell]="subColumn.type === 'status'"
+                      [ngClass]="(subColumn.type=='comment'?'nft-w50 flex-shrink ':subColumn.class)"
+                      [ngStyle]="getColumnStyle(subColumn)"
+                      class="nifty-flex-cell ngt-cell ngt-data-cell"
+                      [class.nifty-cell-saving]="cellSaving"
+                      [class.nifty-cell-error]="cellError"
+                      [class.ngt-cell-editable]="canEditColumn(subColumn)"
+                      [attr.aria-invalid]="cellError ? 'true' : null">
+            @if (subColIndex === 0 && isRowEdited(element)) {
+              <span class="ngt-row-edited-indicator" title="Linha editada" aria-label="Linha editada"></span>
+            }
+            @if (subColumn.options?.utility === 'selection') {
+              <div class="ngt-selection-cell">
+                <input type="checkbox" class="ngt-selection-checkbox"
+                       [attr.aria-label]="'Selecionar linha ' + (element?.turma ?? element?.nome ?? element?.id ?? '')"
+                       [checked]="isSubRowSelected(element)"
+                       (click)="$event.stopPropagation()"
+                       (change)="toggleSubRowSelection(element, $event)" />
+              </div>
+            } @else {
+            <div class="nifty-grid-edit-wrapper ngt-grid-edit-wrapper ngt-w-full ngt-h-full"
+                 [style.justify-content]="getColumnStyle(subColumn)['justify-content']"
+                 [class.ngt-cursor-pointer]="canEditColumn(subColumn)"
+                 [niftyGridEditCell]="{element, column: subColumn}"
+                 [cell]="{element, column: subColumn}"
+                 [field]="subColumn.field"
+                 [commentsAppendTo]="commentsAppendTo()"
+                 [disabled]="!canEditColumn(subColumn)"
+                 (selectedValue)="handleItemChange($any($event), element, subColumn)">
+              <ng-container [ngTemplateOutlet]="(templates())[subColumn.columnDef] || noSubTemplate"
+                            [ngTemplateOutletContext]="{$implicit:element,column:subColumn,parent:parentElement()}">
+              </ng-container>
+            </div>
+            }
+            <ng-template #noSubTemplate>
+              @if (subColumn.hasOwnProperty('cell')) {
+                <div class="nifty-flex-input-cell text-overflow ngt-w-full ngt-h-full">
+                  <span>{{ subColumn.cell ? subColumn.cell(element) : element[subColumn.field] || '-' }}</span>
+                </div>
+              } @else {
+                <div grid-template-cell
+                     class="ngt-w-full ngt-h-full"
+                     [column]="subColumn"
+                     [element]="element"
+                     [listVersion]="columnListVersion()"
+                     [isFirstColumn]="isFirstDataColumn(subColumn, subColIndex)"
+                     (handleItemChange)="handleItemChange($event, element, subColumn)"
+                ></div>
+              }
+            </ng-template>
+            @if (cellError) {
+              <span class="grid-cell-state grid-cell-state--error"
+                    [gridCellErrorPopover]="getCellError(element, subColumn)"
+                    gridCellErrorPopoverTitle="Erro ao salvar"
+                    [gridCellErrorPopoverDelay]="100"
+                    aria-hidden="true">!</span>
+            } @else if (cellSaving) {
+              <span class="grid-cell-state grid-cell-state--saving" aria-hidden="true"></span>
+            }
+            </cdk-cell>
+          </ng-template>
+        </ng-container>
+      }
+      <cdk-header-row class="nifty-flex-table-item sub-item ngt-row ngt-header-row" *cdkHeaderRowDef="displayedColumns()"></cdk-header-row>
+      <div *cdkNoDataRow class="nifty-flex-table-item sub-item no-data ngt-row ngt-empty-row" role="status" aria-live="polite">
+        @if (showConnector()) {
+          <div class="ngt-cell ngt-connector-cell">
+            <span class="ngt-connector" aria-hidden="true"></span>
+          </div>
+        }
+        <div class="nifty-flex-cell border text-overflow ngt-cell">
+          <div class="grid-subtable-empty">
+            <i class="{{noDataIcon()}}" aria-hidden="true"></i>
+            <small>{{ isLoading() ? 'Carregando dados…' : noDataText() }}</small>
+          </div>
+        </div>
+      </div>
+      <cdk-row class="nifty-flex-table-item body sub-item ngt-row ngt-data-row ngt-sub-row"
+               *cdkRowDef="let subRow; columns: displayedColumns(); let index=index; let dataIndex=dataIndex; let isOdd=odd; let isEven=even;let isLast=last"
+                [class.ngt-sub-row--last]="isLast"
+                [class.ngt-row--odd]="isOdd"
+                [class.ngt-row--even]="isEven"
+               [class.ngt-row-edited]="isRowEdited(subRow)"
+               [attr.data-edited]="isRowEdited(subRow) ? 'true' : null"
+               [attr.data-row-index]="dataIndex ?? index"
+               [attr.data-row-id]="getRowId(subRow)"
+               (click)="rowClicked.emit(subRow)"
+               (contextmenu)="onHostContextMenu($event)"></cdk-row>
+    </cdk-table>
+  </div>
+</div>
+<div class="ngt-pagination ngt-subtable-pagination">
+  @if (showPerPage()) {
+    <div class="nifty-form-group ngt-pagination__per-page">
+      <ngt-select-box
+        [data]="perPageSelectOptions()"
+        field-text="label"
+        field-value="value"
+        dropdown-min-width="100px"
+        dropdown-max-width="100px"
+        [allow-clear]="false"
+        placeholder="Itens por pagina"
+        [value]="perPageState()"
+        (selectedItemChange)="onPerPageSelected($event)">
+      </ngt-select-box>
+    </div>
+  }
+  <nifty-pagination class="pagination-cells" next-text="Próximo" previous-text="Anterior"
+                    #gridPagination
+                    [total-items]="totalItems()"
+                    [items-per-page]="perPageState()"></nifty-pagination>
+</div>
+
+<ng-template typeTemplate="comment" let-element let-column="column">
+  <div class="ngt-flex ngt-align-center ngt-justify-center ngt-w-full ngt-h-full">
+    @if (element.comments && element.comments.length > 0) {
+      <div class="nifty-flex-cell-inner nifty-flex-cell-comment ngt-flex ngt-align-center ngt-justify-center">
+        <svg viewBox="0 0 20 20" fill="currentColor" width="22" height="22" class="nifty-flex-comment">
+          <path
+            d="M10.4339 1.95001C11.5975 1.94802 12.7457 2.2162 13.7881 2.73345C14.8309 3.25087 15.7392 4.0034 16.4416 4.93172C17.1439 5.86004 17.6211 6.93879 17.8354 8.08295C18.0498 9.22712 17.9955 10.4054 17.6769 11.525C17.3582 12.6447 16.7839 13.675 15.9992 14.5348C15.2144 15.3946 14.2408 16.0604 13.1549 16.4798C12.0689 16.8991 10.9005 17.0606 9.74154 16.9514C8.72148 16.8553 7.73334 16.5518 6.83716 16.0612L4.29488 17.2723C3.23215 17.7786 2.12265 16.6693 2.6287 15.6064L3.83941 13.0637C3.26482 12.0144 2.94827 10.8411 2.91892 9.64118C2.88616 8.30174 3.21245 6.97794 3.86393 5.80714C4.51541 4.63635 5.46834 3.66124 6.62383 2.98299C7.77896 2.30495 9.09445 1.9483 10.4339 1.95001ZM10.4339 1.95001C10.4343 1.95001 10.4347 1.95001 10.4351 1.95001L10.434 2.70001L10.4326 1.95001C10.433 1.95001 10.4334 1.95001 10.4339 1.95001ZM13.1214 4.07712C12.2867 3.66294 11.3672 3.44826 10.4354 3.45001L10.4329 3.45001C9.3608 3.44846 8.30778 3.73387 7.38315 4.2766C6.45852 4.81934 5.69598 5.59963 5.17467 6.5365C4.65335 7.47337 4.39226 8.53268 4.41847 9.6045C4.44469 10.6763 4.75726 11.7216 5.32376 12.6319C5.45882 12.8489 5.47405 13.1198 5.36416 13.3506L4.28595 15.6151L6.54996 14.5366C6.78072 14.4266 7.05158 14.4418 7.26863 14.5768C8.05985 15.0689 8.95456 15.3706 9.88225 15.458C10.8099 15.5454 11.7452 15.4162 12.6145 15.0805C13.4837 14.7448 14.2631 14.2119 14.8912 13.5236C15.5194 12.8354 15.9791 12.0106 16.2341 11.1144C16.4892 10.2182 16.5327 9.27504 16.3611 8.35918C16.1895 7.44332 15.8075 6.57983 15.2453 5.83674C14.6831 5.09366 13.9561 4.49129 13.1214 4.07712Z"
+            fill="currentColor" fill-rule="evenodd" clip-rule="evenodd"></path>
+        </svg>
+        <span class="nifty-flex-count">{{ element.comments.length }}</span>
+      </div>
+    } @else {
+      <div class="nifty-flex-cell-inner ngt-flex ngt-align-center ngt-justify-center">
+        <svg viewBox="0 0 20 20" fill="currentColor" width="22" height="22">
+          <path
+            d="M10.4339 1.95001C11.5975 1.94802 12.7457 2.2162 13.7881 2.73345C14.8309 3.25087 15.7392 4.0034 16.4416 4.93172C17.1439 5.86004 17.6211 6.93879 17.8354 8.08295C18.0498 9.22712 17.9955 10.4054 17.6769 11.525C17.3582 12.6447 16.7839 13.675 15.9992 14.5348C15.2144 15.3946 14.2408 16.0604 13.1549 16.4798C12.0689 16.8991 10.9005 17.0606 9.74154 16.9514C8.72148 16.8553 7.73334 16.5518 6.83716 16.0612L4.29488 17.2723C3.23215 17.7786 2.12265 16.6693 2.6287 15.6064L3.83941 13.0637C3.26482 12.0144 2.94827 10.8411 2.91892 9.64118C2.88616 8.30174 3.21245 6.97794 3.86393 5.80714C4.51541 4.63635 5.46834 3.66124 6.62383 2.98299C7.77896 2.30495 9.09445 1.9483 10.4339 1.95001ZM10.4339 1.95001C10.4343 1.95001 10.4347 1.95001 10.4351 1.95001L10.434 2.70001L10.4326 1.95001C10.433 1.95001 10.4334 1.95001 10.4339 1.95001ZM13.1214 4.07712C12.2867 3.66294 11.3672 3.44826 10.4354 3.45001L10.4329 3.45001C9.3608 3.44846 8.30778 3.73387 7.38315 4.2766C6.45852 4.81934 5.69598 5.59963 5.17467 6.5365C4.65335 7.47337 4.39226 8.53268 4.41847 9.6045C4.44469 10.6763 4.75726 11.7216 5.32376 12.6319C5.45882 12.8489 5.47405 13.1198 5.36416 13.3506L4.28595 15.6151L6.54996 14.5366C6.78072 14.4266 7.05158 14.4418 7.26863 14.5768C8.05985 15.0689 8.95456 15.3706 9.88225 15.458C10.8099 15.5454 11.7452 15.4162 12.6145 15.0805C13.4837 14.7448 14.2631 14.2119 14.8912 13.5236C15.5194 12.8354 15.9791 12.0106 16.2341 11.1144C16.4892 10.2182 16.5327 9.27504 16.3611 8.35918C16.1895 7.44332 15.8075 6.57983 15.2453 5.83674C14.6831 5.09366 13.9561 4.49129 13.1214 4.07712Z"
+            fill="currentColor" fill-rule="evenodd" clip-rule="evenodd"></path>
+          <path
+            d="M11.25 6.5C11.25 6.08579 10.9142 5.75 10.5 5.75C10.0858 5.75 9.75 6.08579 9.75 6.5V8.75H7.5C7.08579 8.75 6.75 9.08579 6.75 9.5C6.75 9.91421 7.08579 10.25 7.5 10.25H9.75V12.5C9.75 12.9142 10.0858 13.25 10.5 13.25C10.9142 13.25 11.25 12.9142 11.25 12.5V10.25H13.5C13.9142 10.25 14.25 9.91421 14.25 9.5C14.25 9.08579 13.9142 8.75 13.5 8.75H11.25V6.5Z"
+            fill="currentColor" fill-rule="evenodd" clip-rule="evenodd"></path>
+        </svg>
+      </div>
+    }
+  </div>
+</ng-template>
+<ng-template typeTemplate="text" let-element let-column="column">
+  <div class="nifty-flex-input-cell text-overflow ngt-w-full ngt-h-full" [matTooltip]="element[column.field] ?? '-'"
+       matTooltipShowDelay="1000" matTooltipPosition="below"
+       [ngStyle]="getColumnStyle(column, element)">
+    <span>{{ element[column.field] }} </span>
+  </div>
+</ng-template>
+<ng-template typeTemplate="textbox" let-element let-column="column">
+  <div class="nifty-flex-input-cell text-overflow ngt-w-full ngt-h-full" [matTooltip]="element[column.field] ?? '-'"
+       matTooltipShowDelay="1000" matTooltipPosition="below"
+       [ngStyle]="getColumnStyle(column, element)">
+    @if (element[column.field] && element[column.field] !== '-') {
+      <span>{{ element[column.field] }}</span>
+    } @else {
+      <div class="ngt-flex ngt-justify-center ngt-w-full">
+        <span class="ngt-text-main ngt-font-bold"> <i class="icon-lg pli-add"></i></span>
+      </div>
+    }
+  </div>
+</ng-template>
+<ng-template typeTemplate="select" let-element let-column="column">
+  @if (isInlineSelectEditor(column) && column.editable) {
+    @let selected = resolveSelectDisplay(element[column.field], column);
+    <div class="nifty-flex-input-cell text-overflow ngt-w-full ngt-h-full" [ngStyle]="getColumnStyle(column, element)">
+      <grid-select-cell
+        [value]="selected ?? '-'"
+        [storedValue]="$any(element[column.field])"
+        [field]="column.field"
+        [editable]="!!column.editable"
+        [inline]="true"
+        [items]="resolveSelectItems(column)"
+        [valueField]="selectValueField(column)"
+        [labelField]="selectLabelField(column)"
+        [placeholder]="selectPlaceholder(column)"
+        [allowClear]="selectAllowClear(column)"
+        [notFoundMessage]="selectNotFoundMessage(column)"
+        [storeObject]="selectStoreObject(column)"
+        (handleItemChange)="handleItemChange($event, element, column)">
+      </grid-select-cell>
+    </div>
+  } @else {
+    @let selected = resolveSelectDisplay(element[column.field], column);
+    <div class="nifty-flex-input-cell text-overflow add-tooltip ngt-w-full ngt-h-full"
+         [style]="$any(selected)?.style"
+         [ngStyle]="getColumnStyle(column, element)"
+         [matTooltip]="resolveSelectText(selected, column)"
+         matTooltipShowDelay="1000"
+         matTooltipPosition="below">
+      @if (selected) {
+        <span>{{ resolveSelectText(selected, column) }}</span>
+      } @else {
+        <div class="ngt-flex ngt-justify-center ngt-w-full">
+          <span class="ngt-text-main ngt-font-bold"> <i class="icon-lg pli-add"></i></span>
+        </div>
+      }
+    </div>
+  }
+</ng-template>
+<ng-template typeTemplate="switcher" let-element let-column="column">
+  <div class="nifty-flex-input-cell text-overflow ngt-w-full ngt-h-full" [ngStyle]="getColumnStyle(column, element)">
+    @if (column.editable) {
+      <nifty-toggle-switch [checked]="element[column.field]"
+                           (changed)="handleStatusChange($event, element,column)"></nifty-toggle-switch>
+    } @else {
+      @if (element[column.field]) {
+        <span class="ngt-badge ngt-bg--teal ngt-ml-auto">ativo</span>
+      } @else {
+        <span class="ngt-badge ngt-bg--danger ngt-ml-auto">inativo</span>
+      }
+    }
+  </div>
+</ng-template>
+<ng-template typeTemplate="person" let-element let-column="column">
+  <div class="nifty-flex-cell-inner">
+    <grid-person-cell
+      [value]="$any(element[column.field])"
+      [storedValue]="$any(element[column.field])"
+      [field]="column.field"
+      [editable]="!!column.editable"
+      [inline]="isInlinePersonEditor(column)"
+      [items]="resolvePersonItems(column)"
+      [endpoint]="personEndpoint(column)"
+      [valueField]="personValueField(column)"
+      [labelField]="personLabelField(column)"
+      [placeholder]="personPlaceholder(column)"
+      [allowClear]="personAllowClear(column)"
+      [notFoundMessage]="personNotFoundMessage(column)"
+      [storeObject]="personStoreObject(column)"
+      [autoWidth]="personAutoWidth(column)"
+      [dropdownWidth]="personDropdownWidth(column)"
+      [dropdownMinWidth]="personDropdownMinWidth(column)"
+      [dropdownMaxWidth]="personDropdownMaxWidth(column)"
+      [matTooltip]="resolvePersonLabel(element[column.field], column)"
+      matTooltipShowDelay="1000"
+      matTooltipPosition="below"
+      (handleItemChange)="handleItemChange($event, element, column)">
+    </grid-person-cell>
+  </div>
+</ng-template>
+<ng-template typeTemplate="currency" let-element let-column="column">
+  <div class="nifty-flex-input-cell text-overflow add-tooltip"
+       [matTooltip]="getFormattedAmount(parseNumeric(element[column.field]))"
+       matTooltipShowDelay="1000">
+    <span class="ngt-text-main ngt-font-bold">{{ getFormattedAmount(parseNumeric(element[column.field])) }}</span>
+  </div>
+</ng-template>
+<ng-template typeTemplate="date" let-element let-column="column">
+  <div class="nifty-flex-input-cell text-overflow">
+    @if (element[column.field] && element[column.field] !== '-') {
+      <span>{{ element[column.field] | formatDate:(column.options?.displayFormat ?? column.options?.storageFormat ?? 'DD/MM/YYYY'):(column.options?.storageFormat ?? 'DD/MM/YYYY') }}</span>
+    } @else {
+      <div class="ngt-flex ngt-justify-center ngt-w-full">
+        <span class="ngt-text-main ngt-font-bold"><i class="icon-lg pli-add"></i></span>
+      </div>
+    }
+  </div>
+</ng-template>
+<ng-template typeTemplate="status" let-element let-column="column">
+  @if (resolveStatusDisplay(element[column.field], column); as status) {
+    <div class="nifty-flex-cell-inner add-tooltip" [style]="status.style" [style.--ngt-status-color]="resolveStatusColor(status)"
+         [matTooltip]="status.text ?? '-'" matTooltipShowDelay="1000" matTooltipPosition="below">
+      <div class="ngt-text-main ngt-font-bold  text-overflow"
+           [class.nifty-flex-status-cell]="status.text !==' - '">
+        {{ status.text ?? ' - ' }}
+      </div>
+      <div class="nifty-flex-status-note-wrapper">
+        <div class="nifty-flex-status-print-color status-cell-danger">
+          <div class="nifty-flex-add-status-note"></div>
+        </div>
+      </div>
+    </div>
+  } @else {
+    <div class="nifty-flex-cell-inner add-tooltip"
+         [matTooltip]="element[column.field] ?? '-'" matTooltipShowDelay="1000" matTooltipPosition="below">
+      <div class="ngt-text-main ngt-font-bold  text-overflow">
+        {{ element[column.field] ?? ' - ' }}
+      </div>
+      <div class="nifty-flex-status-note-wrapper">
+        <div class="nifty-flex-status-print-color status-cell-danger">
+          <div class="nifty-flex-add-status-note"></div>
+        </div>
+      </div>
+    </div>
+  }
+</ng-template>
+
+
+

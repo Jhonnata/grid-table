@@ -1,0 +1,93 @@
+<ul class="pagination" [class]="classMap()">
+  <!-- First Page -->
+  @if (boundaryLinks()) {
+    <li class="pagination-first page-item"
+        [class.disabled]="noPrevious() || disabled()">
+      <a class="page-link" href (click)="selectPage(1, $event)">
+        @if (customFirstTemplate(); as template) {
+          <ng-container [ngTemplateOutlet]="template"
+                        [ngTemplateOutletContext]="{
+                         disabled: noPrevious() || disabled(),
+                         currentPage: page()
+                       }"/>
+        } @else {
+          {{ getText('first')}}
+        }
+      </a>
+    </li>
+  }
+
+  <!-- Previous Page -->
+  @if (directionLinks()) {
+    <li class="pagination-prev page-item"
+        [class.disabled]="noPrevious() || disabled()">
+      <a class="page-link" href (click)="selectPage(page() - 1, $event)">
+        @if (customPreviousTemplate(); as template) {
+          <ng-container [ngTemplateOutlet]="template"
+                        [ngTemplateOutletContext]="{
+                         disabled: noPrevious() || disabled(),
+                         currentPage: page()
+                       }"/>
+        } @else {
+          {{ getText('previous') }}
+        }
+      </a>
+    </li>
+  }
+
+  <!-- Page Numbers -->
+  @for (pg of pages(); track pg.number) {
+    <li class="pagination-page page-item"
+        [class.active]="pg.active"
+        [class.disabled]="disabled() && !pg.active">
+      <a class="page-link" href [attr.aria-current]="pg.active ? 'page' : null" (click)="selectPage(pg.number, $event)">
+        @if (customPageTemplate(); as template) {
+          <!--<ng-container [ngTemplateOutlet]="template"
+                        [ngTemplateOutletContext]="{
+                         $implicit: pg,
+                         disabled: disabled(),
+                         currentPage: page()
+                       }"/>-->
+        } @else {
+          {{ pg.text }}
+        }
+      </a>
+    </li>
+  }
+
+  <!-- Next Page -->
+  @if (directionLinks()) {
+    <li class="pagination-next page-item"
+        [class.disabled]="noNext() || disabled()">
+      <a class="page-link" href (click)="selectPage(page() + 1, $event)">
+        @if (customNextTemplate(); as template) {
+          <ng-container [ngTemplateOutlet]="template"
+                        [ngTemplateOutletContext]="{
+                         disabled: noNext() || disabled(),
+                         currentPage: page()
+                       }"/>
+        } @else {
+          {{ getText('next') }}
+        }
+      </a>
+    </li>
+  }
+
+  <!-- Last Page -->
+  @if (boundaryLinks()) {
+    <li class="pagination-last page-item"
+        [class.disabled]="noNext() || disabled()">
+      <a class="page-link" href (click)="selectPage(totalPages(), $event)">
+        @if (customLastTemplate(); as template) {
+          <ng-container [ngTemplateOutlet]="template"
+                        [ngTemplateOutletContext]="{
+                         disabled: noNext() || disabled(),
+                         currentPage: page()
+                       }"/>
+        } @else {
+          {{ getText('last') }}
+        }
+      </a>
+    </li>
+  }
+</ul>

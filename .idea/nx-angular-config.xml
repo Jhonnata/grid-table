@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="NxAngularConfigService" workspaceLocation="file://$PROJECT_DIR$/../nx.json">
+    <projects>
+      <project name="datepicker" file="file://$PROJECT_DIR$/../datepicker/project.json" />
+      <project name="grid-table" file="file://$PROJECT_DIR$/project.json" />
+      <project name="grid-table-demo" file="file://$PROJECT_DIR$/../grid-table-demo/project.json" />
+      <project name="grid-table-selection-processes" file="file://$PROJECT_DIR$/../grid-table-selection-processes/project.json" />
+      <project name="mfa" file="file://$PROJECT_DIR$/../mfa/project.json" />
+      <project name="recaptcha" file="file://$PROJECT_DIR$/../recaptcha/project.json" />
+      <project name="select-box" file="file://$PROJECT_DIR$/../select-box/project.json" />
+      <project name="sort" file="file://$PROJECT_DIR$/../sort/project.json" />
+    </projects>
+  </component>
+</project>

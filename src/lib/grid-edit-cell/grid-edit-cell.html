@@ -1,0 +1,223 @@
+<div role="dialog" cdkDrag
+     [attr.aria-modal]="true"
+     [attr.aria-labelledby]="_dialogLabelId ?? undefined"
+     class="grid-edit-cell-content-container"
+     [class.grid-status-menu]="cell.column.type === 'status'"
+     [class.grid-status-menu--editing]="cell.column.type === 'status' && statusEditMode"
+     [class.grid-edit-cell-content-container-with-actions]="_actionsPortal">
+  <div class="dragHandle" cdkDragHandle>
+    <svg width="20px" fill="currentColor" viewBox="0 0 24 24">
+      <path
+        d="M10 9h4V6h3l-5-5-5 5h3v3zm-1 1H6V7l-5 5 5 5v-3h3v-4zm14 2l-5-5v3h-3v4h3v3l5-5zm-9 3h-4v3H7l5 5 5-5h-3v-3z"></path>
+      <path d="M0 0h24v24H0z" fill="none"></path>
+    </svg>
+  </div>
+  <ng-container [ngTemplateOutlet]="templates[cell.column.type] || noTemplate">
+  </ng-container>
+  <ng-template [cdkPortalOutlet]="_actionsPortal"></ng-template>
+</div>
+<ng-template #noTemplate>
+  <div class="pad-all" style="min-width: 350px">
+    ...
+  </div>
+</ng-template>
+<ng-template typeTemplate="default"></ng-template>
+<ng-template typeTemplate="text">
+  <!--<div class="nifty-floating">
+    <input type="email" #inputElement class="nifty-control ngt-text-sm"  [value]="cell.element?.[gridCell?.field]">
+    <label >{{ cell.column.text }}</label>
+  </div>-->
+  <!-- <div class="nifty-input-group ngt-mb-3">
+     <input type="text" #inputElement class="nifty-control"  [value]="cell.element?.[gridCell?.field]" aria-describedby="button-addon2">
+     <button class="ngt-btn ngt-btn--info" type="button"
+             (click)="_handleSelection({value:inputElement.value,field:gridCell?.field,status:'changeText'}, $event)"
+             id="button-addon2"><i class="psi-save-window"></i></button>
+   </div>-->
+
+  <div class="grid-edit-cell-header">
+    <h2 class="grid-editor-heading">{{ cell.column.text }}</h2>
+    <button type="button" class="ngt-modal-close" aria-label="Fechar" (click)="gridCell?.close()">×</button>
+  </div>
+  <div class="grid-editor-body" >
+    <div class="nifty-floating ngt-mb-3">
+      <input #inputElement [value]="cell.element?.[gridCell?.field]" class="nifty-control" aria-label="Editar valor"
+             (keydown.enter)="_handleSelection({value:inputElement.value,field:gridCell?.field,status:'changeText'}, $event)">
+      <label [for]="inputElement">Editar Valor</label>
+    </div>
+    </div>
+    <footer class="grid-editor-footer">
+    <button class="ngt-btn ngt-btn--neutral" type="button" (click)="gridCell?.close()">Cancelar</button>
+    <button class="ngt-btn ngt-btn--primary" type="button"
+            (click)="_handleSelection({value:inputElement.value,field:gridCell?.field,status:'changeText'}, $event)"
+            id="button-addon2"> Salvar
+    </button>
+    </footer>
+
+ <!-- <div class="ngt-p-2" style="min-width: 350px">
+    <label class="control-label ngt-font-semibold ngt-text-xs mar-btm">Coluna: {{ cell.column.text }}</label>
+    <div class="nifty-input-group ">
+      <input type="text" #inputElement class="nifty-control" [value]="cell.element?.[gridCell?.field]"
+             aria-describedby="button-addon2">
+      <button class="ngt-btn ngt-btn--neutral" type="button"
+              (click)="_handleSelection({value:inputElement.value,field:gridCell?.field,status:'changeText'}, $event)"
+              id="button-addon2"> Salvar
+      </button>
+    </div>
+  </div>-->
+</ng-template>
+<ng-template typeTemplate="currency">
+  <div class="grid-edit-cell-header">
+    <h2 class="grid-editor-heading">{{ cell.column.text }}</h2>
+    <button type="button" class="ngt-modal-close" aria-label="Fechar" (click)="gridCell?.close()">×</button>
+  </div>
+  <div class="grid-editor-body" >
+    <nifty-input #inputElement
+                      type="text"
+                      input-type="currency"
+                      [label]="'Editar Valor'"
+                      form-field="true"
+                      [value]="cell.element?.[gridCell?.field] | formatNumbers:'parseNumeric'"></nifty-input>
+  </div>
+  <footer class="grid-editor-footer">
+    <button class="ngt-btn ngt-btn--neutral" type="button" (click)="gridCell?.close()">Cancelar</button>
+    <button class="ngt-btn ngt-btn--primary" type="button"
+            (click)="_handleSelection({value:inputElement.value,field:gridCell?.field,status:'changeText'}, $event)">
+      Salvar
+    </button>
+  </footer>
+</ng-template>
+<ng-template typeTemplate="status">
+  @if (status$ | async; as statusList) {
+    <div class="grid-edit-cell-header grid-status-picker-header">
+      <div class="ngt-flex ngt-align-center ngt-justify-between ngt-w-full ngt-gap-3">
+        <div class="ngt-flex ngt-flex-col ngt-align-start">
+           <h2 class="grid-editor-heading">{{ statusEditMode ? 'Editar etiqueta' : statusManageMode ? 'Gerenciar etiquetas' : 'Etiquetas' }}</h2>
+          <span class="grid-status-menu__context" [title]="cell.column.text + ' · ' + editingRowTitle()">{{ cell.column.text }} · {{ editingRowTitle() || statusList.name }}</span>
+        </div>
+        <button type="button" class="ngt-modal-close" aria-label="Fechar" (click)="gridCell?.close()">×</button>
+      </div>
+    </div>
+
+    @if (!statusEditMode) {
+      <div class="grid-status-menu__search">
+        <input type="search" class="nifty-control" placeholder="Pesquisar etiquetas..." aria-label="Pesquisar etiquetas"
+               [value]="statusSearch()" (input)="statusSearch.set($any($event.target).value)" />
+        <span class="grid-status-menu__section-title">Etiquetas</span>
+      </div>
+      <ul class="grid-status-menu__options" [class.grid-status-menu--friendly]="statusFriendly()" [attr.aria-label]="statusList.name">
+        @for (status of visibleStatusOptions(statusList); track status.guid; let index = $index) {
+          <li class="grid-status-menu__row">
+            <button type="button" class="grid-status-menu__option" [style]="status.style" [title]="status.text"
+                    [class.is-selected]="isStatusSelected(status)" [attr.aria-pressed]="isStatusSelected(status)"
+                    (click)="statusManageMode ? editStatusOption(statusList, status) : selectStatus(status, $event)">
+              <span>@if (statusFriendly()) { <b aria-hidden="true">{{ index + 1 }} · </b> }{{ status.text || 'Sem etiqueta' }}</span>
+              @if (isStatusSelected(status)) { <span class="grid-status-menu__check" aria-hidden="true">✓</span> }
+            </button>
+            @if (canEditStatusList() && statusManageMode) {
+              <button type="button" class="grid-status-menu__edit" [attr.aria-label]="'Editar etiqueta ' + status.text"
+                      (click)="editStatusOption(statusList, status)" title="Editar etiqueta">✎</button>
+            }
+          </li>
+        } @empty {
+          <li class="grid-status-menu__empty" role="status">Nenhuma etiqueta encontrada.</li>
+        }
+      </ul>
+        <footer class="grid-status-menu__footer">
+          @if (canEditStatusList()) {
+            <button type="button" class="ngt-btn ngt-btn--neutral" (click)="createStatusLabel(statusList)">Criar nova etiqueta</button>
+            @if (statusManageMode) {
+              <button type="button" class="ngt-btn ngt-btn--neutral" (click)="exitStatusManagement()">Voltar para seleção</button>
+            } @else {
+              <button type="button" class="ngt-btn ngt-btn--neutral" (click)="manageStatusLabels()">Gerenciar etiquetas</button>
+            }
+          }
+          @if (statusList.status.length > 8 && !statusSearch().trim()) {
+            <button type="button" class="ngt-btn ngt-btn--neutral grid-status-menu__more" (click)="statusShowAll.set(!statusShowAll())">{{ statusShowAll() ? 'Mostrar menos etiquetas' : 'Mostrar mais etiquetas' }}</button>
+          }
+          <button type="button" class="ngt-btn ngt-btn--neutral grid-status-menu__friendly-toggle" [attr.aria-pressed]="statusFriendly()"
+                  (click)="statusFriendly.set(!statusFriendly())">{{ statusFriendly() ? 'Desativar padrões de cor' : 'Ativar padrões de cor' }}</button>
+        </footer>
+    } @else {
+      <div class="grid-status-editor grid-status-editor--single">
+        @if (statusDeleteTarget; as target) {
+          <p>Excluir a etiqueta <strong>{{ target.text }}</strong>?</p>
+          @if (statusEditError) { <p class="grid-status-editor__error" role="alert">{{ statusEditError }}</p> }
+          <div class="grid-editor-footer">
+            <button type="button" class="ngt-btn ngt-btn--neutral" [disabled]="statusEditSaving" (click)="statusDeleteTarget = null">Voltar</button>
+            <button type="button" class="ngt-btn ngt-btn--danger-outline" [disabled]="statusEditSaving" (click)="confirmStatusDelete()">Confirmar exclusão</button>
+          </div>
+        } @else if (activeStatusDraft; as status) {
+          <div class="grid-status-menu__option grid-status-editor__preview" [style]="status.style">{{ status.text || 'Nova etiqueta' }}</div>
+          <fieldset [disabled]="statusEditSaving">
+            <label>Nome<input class="nifty-control" aria-label="Nome da etiqueta" [value]="status.text" (input)="updateStatusDraftText(status, $event)" /></label>
+            <label>Valor salvo<input class="nifty-control" aria-label="Valor salvo da etiqueta" [value]="status.value ?? ''" placeholder="Ex.: EM_REVISAO" (input)="updateStatusDraftValue(status, $event)" /></label>
+            <span class="grid-status-menu__section-title">Cor</span>
+            <div class="grid-status-editor__palette-grid">
+            @for (color of statusColorPalette; track color) {
+              <button
+                type="button"
+                class="grid-status-color-swatch"
+                [class.is-active]="isActiveStatusColor(color)"
+                [style.background-color]="color"
+                (click)="setActiveStatusColor(color)"
+                aria-label="Selecionar cor">
+              </button>
+            }
+            </div>
+            <label for="grid-status-custom-color">Cor personalizada</label>
+            <div class="grid-status-editor__custom-color">
+              <input id="grid-status-custom-color" type="color" aria-label="Cor personalizada" [value]="statusColorHex"
+                     (input)="updateCustomStatusColor($any($event.target).value)" />
+              <input type="text" class="nifty-control" aria-label="Cor em HEX" [value]="statusColorHex"
+                     [attr.aria-invalid]="statusColorError ? 'true' : null" placeholder="#579BFC" maxlength="7"
+                     (input)="updateCustomStatusColor($any($event.target).value)" />
+            </div>
+            @if (statusColorError) { <p class="grid-status-editor__error" role="alert">{{ statusColorError }}</p> }
+          </fieldset>
+          @if (statusEditError) { <p class="grid-status-editor__error" role="alert">{{ statusEditError }}</p> }
+          <div class="grid-status-editor__single-actions">
+            <button type="button" class="ngt-btn ngt-btn--danger-outline" [disabled]="statusEditSaving" (click)="statusDeleteTarget = status">Excluir</button>
+            <button type="button" class="ngt-btn ngt-btn--neutral" [disabled]="statusEditSaving" (click)="exitStatusEdit()">Cancelar</button>
+            <button type="button" class="ngt-btn ngt-btn--primary" [disabled]="statusEditSaving || !!statusColorError" (click)="applyStatusEdits()">{{ statusEditSaving ? 'Salvando...' : 'Salvar' }}</button>
+          </div>
+        }
+      </div>
+    }
+  } @else {
+    <div class="ngt-p-3" style="min-width: 250px">
+      <h3>Carregando..</h3>
+    </div>
+  }
+</ng-template>
+<ng-template typeTemplate="person">
+  <div class="grid-edit-cell-header ngt-p-3">
+    <label class=" control-label ngt-font-semibold ngt-text-xs">Coluna: {{ cell.column.text }}</label>
+  </div>
+  <div class="ngt-p-3" style="min-width: 300px">
+    <div class="grid-select-editor__input-wrapper">
+      <ngt-select-box
+        mode="default"
+        [filter]="true"
+        [multiple]="false"
+        [data]="personItems()"
+        [field-value]="personValueField()"
+        [field-text]="personLabelField()"
+        [endpoint]="personEndpoint()"
+        dropdown-parent="body"
+        [auto-width]="personAutoWidth()"
+        [dropdown-width]="personDropdownWidth()"
+        [dropdown-min-width]="personDropdownMinWidth()"
+        [dropdown-max-width]="personDropdownMaxWidth()"
+        [placeholder]="personPlaceholder()"
+        [allow-clear]="personAllowClear()"
+        [notFoundMessage]="personNotFoundMessage()"
+        [store-object]="personStoreObject()"
+        [disabled]="gridCell?.disabled ?? false"
+        [ngModel]="personEditValue()"
+        (ngModelChange)="personEditValue.set($event)"
+        (selectedItemChange)="onPersonSelected()"
+        (cleared)="onPersonCleared()"
+      ></ngt-select-box>
+    </div>
+  </div>
+</ng-template>

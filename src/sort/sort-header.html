@@ -1,0 +1,24 @@
+<div class="ny-sort-header-container ny-focus-indicator"
+     [class.ny-sort-header-sorted]="_isSorted()"
+     [class.ny-sort-header-position-before]="arrowPosition === 'before'"
+     [attr.tabindex]="_isDisabled() ? null : 0"
+     [attr.role]="_isDisabled() ? null : 'button'">
+  <div class="ny-sort-header-content">
+    <ng-content></ng-content>
+  </div>
+  @if (_renderArrow()) {
+    <div class="ny-sort-header-arrow"
+         [@arrowOpacity]="_getArrowViewState()"
+         [@arrowPosition]="_getArrowViewState()"
+         [@allowChildren]="_getArrowDirectionState()"
+         (@arrowPosition.start)="_disableViewStateAnimation = true"
+         (@arrowPosition.done)="_disableViewStateAnimation = false">
+      <div class="ny-sort-header-stem"></div>
+      <div class="ny-sort-header-indicator" [@indicator]="_getArrowDirectionState()">
+        <div class="ny-sort-header-pointer-left" [@leftPointer]="_getArrowDirectionState()"></div>
+        <div class="ny-sort-header-pointer-right" [@rightPointer]="_getArrowDirectionState()"></div>
+        <div class="ny-sort-header-pointer-middle"></div>
+      </div>
+    </div>
+  }
+</div>

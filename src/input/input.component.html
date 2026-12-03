@@ -1,0 +1,113 @@
+<div [class]="wrapperClass()" (focusin)="onFocusIn($event)" (focusout)="onFocusOut($event)">
+  @if (effectiveMode() === 'default') {
+    @if (hasLabel()) {
+      <label class="ngt-form-label" [for]="inputId">{{ label() }}</label>
+    }
+  }
+
+  @if (hasInputGroup()) {
+    <div [class]="inputGroupClassComputed()">
+      @if (addonLeftIcon()) {
+        <span class="ngt-input-addon">
+          <i [class]="addonLeftIcon()"></i>
+        </span>
+      }
+      @if (prependText()) {
+        <span class="ngt-input-addon">{{ prependText() }}</span>
+      }
+      <ng-content select="[input-group-prepend]"></ng-content>
+
+      @if (effectiveMode() === 'default') {
+        <ng-container [ngTemplateOutlet]="controlTemplate"></ng-container>
+      } @else {
+        <div [class]="floatingWrapperClass()">
+          <ng-container [ngTemplateOutlet]="controlTemplate"></ng-container>
+          @if (hasLabel()) {
+            <label [for]="inputId">{{ label() }}</label>
+          }
+        </div>
+      }
+
+      <ng-content select="[input-group-append]"></ng-content>
+      @if (appendText()) {
+        <span class="ngt-input-addon">{{ appendText() }}</span>
+      }
+      @if (addonRightIcon()) {
+        <span class="ngt-input-addon">
+          <i [class]="addonRightIcon()"></i>
+        </span>
+      }
+    </div>
+  } @else {
+    @if (effectiveMode() === 'default') {
+      <ng-container [ngTemplateOutlet]="controlTemplate"></ng-container>
+    } @else {
+      <div [class]="floatingWrapperClass()">
+        <ng-container [ngTemplateOutlet]="controlTemplate"></ng-container>
+        @if (hasLabel()) {
+          <label [for]="inputId">{{ label() }}</label>
+        }
+      </div>
+    }
+  }
+
+  @if (showErrorFeedback()) {
+    <div class="nifty-invalid-feedback">{{ errorMessage() || autoErrorMessage() || 'Campo inválido.' }}</div>
+  }
+  @if (isValid() && validMessage()) {
+    <div class="nifty-valid-feedback">{{ validMessage() }}</div>
+  }
+  @if (helpText()) {
+    <div class="ngt-form-hint">{{ helpText() }}</div>
+  }
+  @if (required) {
+    <small class="ngt-form-hint">*Campo Obrigatório</small>
+  }
+  <ng-content select="[select-info]"></ng-content>
+</div>
+
+<ng-template #controlTemplate>
+  @switch (inputType()) {
+    @case ('currency') {
+      <input
+        #input
+        [formControl]="control"
+        [id]="inputId"
+        [type]="type()"
+        niftyCurrencyMask
+        [attr.placeholder]="controlPlaceholder()"
+        [options]="{ prefix: 'R$ ', thousands: '.', decimal: ',' }"
+        [required]="required"
+        [readonly]="readonlyField()"
+        [attr.aria-label]="ariaLabelText()"
+        [class]="controlClass()"
+      >
+    }
+    @case ('comment') {
+      <textarea
+        #input
+        [formControl]="control"
+        [id]="inputId"
+        [rows]="rows()"
+        [attr.placeholder]="controlPlaceholder()"
+        [required]="required"
+        [readonly]="readonlyField()"
+        [attr.aria-label]="ariaLabelText()"
+        [class]="controlClass()"
+      ></textarea>
+    }
+    @default {
+      <input
+        #input
+        [formControl]="control"
+        [id]="inputId"
+        [type]="type()"
+        [attr.placeholder]="controlPlaceholder()"
+        [required]="required"
+        [readonly]="readonlyField()"
+        [attr.aria-label]="ariaLabelText()"
+        [class]="controlClass()"
+      >
+    }
+  }
+</ng-template>

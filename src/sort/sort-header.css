@@ -1,0 +1,114 @@
+.ny-sort-header-container {
+    display: flex;
+    cursor: pointer;
+    align-items: center;
+    letter-spacing: normal;
+    outline: 0;
+    width: 100%;
+}
+
+[ny-sort-header].cdk-keyboard-focused .ny-sort-header-container, [ny-sort-header].cdk-program-focused .ny-sort-header-container {
+    border-bottom: solid 1px currentColor
+}
+
+.ny-sort-header-disabled .ny-sort-header-container {
+    cursor: default
+}
+
+.ny-sort-header-container::before {
+    margin: calc(calc(var(--ny-focus-indicator-border-width, 3px) + 2px) * -1)
+}
+
+.ny-sort-header-content {
+    text-align: center;
+    display: flex;
+    align-items: center;
+    flex: 1;
+    justify-content: inherit;
+}
+
+.ny-sort-header-position-before {
+    flex-direction: row-reverse
+}
+
+.ny-sort-header-arrow {
+    height: 12px;
+    width: 12px;
+    min-width: 12px;
+    position: relative;
+    display: flex;
+    opacity: 0
+}
+
+.ny-sort-header-arrow, [dir=rtl] .ny-sort-header-position-before .ny-sort-header-arrow {
+    margin: 0 0 0 6px
+}
+
+.ny-sort-header-position-before .ny-sort-header-arrow, [dir=rtl] .ny-sort-header-arrow {
+    margin: 0 6px 0 0
+}
+
+.ny-sort-header-stem {
+    background: currentColor;
+    height: 10px;
+    width: 2px;
+    margin: auto;
+    display: flex;
+    align-items: center
+}
+
+.cdk-high-contrast-active .ny-sort-header-stem {
+    width: 0;
+    border-left: solid 2px
+}
+
+.ny-sort-header-indicator {
+    width: 100%;
+    height: 2px;
+    display: flex;
+    align-items: center;
+    position: absolute;
+    top: 0;
+    left: 0
+}
+
+.ny-sort-header-pointer-middle {
+    margin: auto;
+    height: 2px;
+    width: 2px;
+    background: currentColor;
+    transform: rotate(45deg)
+}
+
+.cdk-high-contrast-active .ny-sort-header-pointer-middle {
+    width: 0;
+    height: 0;
+    border-top: solid 2px;
+    border-left: solid 2px
+}
+
+.ny-sort-header-pointer-left, .ny-sort-header-pointer-right {
+    background: currentColor;
+    width: 6px;
+    height: 2px;
+    position: absolute;
+    top: 0
+}
+
+
+.cdk-high-contrast-active .ny-sort-header-pointer-left, .cdk-high-contrast-active .ny-sort-header-pointer-right {
+    width: 0;
+    height: 0;
+    border-left: solid 6px;
+    border-top: solid 2px
+}
+
+.ny-sort-header-pointer-left {
+    transform-origin: right;
+    left: 0
+}
+
+.ny-sort-header-pointer-right {
+    transform-origin: left;
+    right: 0
+}

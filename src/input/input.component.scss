@@ -1,0 +1,203 @@
+/* ======================
+   Base wrapper
+   ====================== */
+.nifty-input-wrapper {
+  display: block;
+}
+
+.nifty-input-wrapper .nifty-control {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #323338;
+  background-color: #fff;
+  border: 1px solid #d0d4e4;
+  border-radius: 6px;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+/* Keep space for the validation icon so right-aligned values do not overlap it,
+   para o texto (ex.: moeda alinhada à direita) não ficar embaixo do ícone. */
+.nifty-input-wrapper .nifty-control.is-valid,
+.nifty-input-wrapper .nifty-control.is-invalid {
+  padding-right: calc(1.5em + 0.75rem);
+}
+
+.nifty-input-wrapper .nifty-control:focus {
+  border-color: #0073ea;
+  box-shadow: 0 0 0 3px rgba(0, 115, 234, 0.15);
+}
+
+.nifty-input-wrapper .nifty-input-group {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+}
+
+.nifty-input-wrapper .ngt-input-addon {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 10px;
+  background: #f5f6f8;
+  border: 1px solid #d0d4e4;
+  color: #676879;
+  font-size: 13px;
+}
+
+.nifty-input-wrapper .ngt-form-label {
+  display: inline-block;
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #4d627b;
+}
+
+.nifty-input-wrapper .nifty-invalid-feedback {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #e2445c;
+}
+
+.nifty-input-wrapper .nifty-valid-feedback {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #00c875;
+}
+
+.nifty-input-wrapper .ngt-form-hint {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  color: #676879;
+}
+
+.nifty-floating-placeholder > .nifty-control:placeholder-shown {
+  padding-top: 1.625rem;
+  padding-bottom: 0.625rem;
+}
+
+.nifty-input-wrapper input {
+  //font-size: 0.80rem !important;
+  font-size: 0.90rem !important;
+}
+
+/* ======================
+   Floating-label (Material Design customizado)
+   ====================== */
+.nifty-floating-label {
+  position: relative;
+}
+
+.nifty-floating-label > label {
+  position: absolute;
+  top: 20px;
+  left: 10px;
+  padding: 0 4px;
+  margin: 0;
+  pointer-events: none;
+  transform-origin: top left;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  color: #6c757d;
+  z-index: 2;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.2;
+  background: transparent;
+}
+
+/* Label elevado quando input tem foco ou valor */
+.nifty-floating-label:has(.nifty-control:focus) > label,
+.nifty-floating-label:has(.nifty-control:not(:placeholder-shown)) > label {
+  top: -7px;
+  left: 15px;
+  padding: 0 4px;
+  background: #fff;
+  color: #6c757d;
+  font-size: 11px;
+  transform: scale(1);
+  height: 13px;
+}
+
+/* Cor do label quando focado */
+.nifty-floating-label:has(.nifty-control:focus) > label {
+  color: rgb(0, 134, 192);
+}
+
+/* Fallback para navegadores sem suporte a :has() */
+@supports not selector(:has(*)) {
+  .nifty-floating-label .nifty-control:focus ~ label,
+  .nifty-floating-label .nifty-control:not(:placeholder-shown) ~ label {
+    top: -7px;
+    left: 15px;
+    padding: 0 4px;
+    background: #fff;
+    color: #6c757d;
+    font-size: 11px;
+    transform: scale(1);
+    height: 13px;
+  }
+
+  .nifty-floating-label .nifty-control:focus ~ label {
+    color: rgb(0, 134, 192);
+  }
+}
+
+/* ======================
+   Input group helpers
+   ====================== */
+.nifty-input-group > .nifty-floating {
+  flex: 1 1 auto;
+  width: 1%;
+}
+
+/* ======================
+   Floating-label padding fix
+   ====================== */
+.nifty-floating-label > .nifty-control:focus,
+.nifty-floating-label > .nifty-control:not(:placeholder-shown),
+.nifty-floating-label > .nifty-control--plain:focus,
+.nifty-floating-label > .nifty-control--plain:not(:placeholder-shown) {
+  padding-top: 0.625rem !important;
+  padding-bottom: 0.625rem !important;
+}
+
+/* ======================
+   Estilo de foco personalizado (opcional)
+   ====================== */
+.nifty-floating-label .nifty-control:focus {
+  border-color: rgba(6, 69, 112, 0.584);
+  box-shadow: rgba(0, 0, 0, 0) 0px 0px 0px 0px inset,
+  rgba(0, 0, 0, 0.08) 0px 0px 6.45979px 0px;
+}
+
+/* ======================
+   Floating label with visible placeholder
+   ====================== */
+.nifty-floating.nifty-floating-placeholder > label {
+  opacity: 0.80;
+  transform: scale(0.85) translateY(-0.5rem) translateX(0.15rem);
+}
+
+.nifty-floating.nifty-floating-placeholder > .nifty-control::placeholder,
+.nifty-floating.nifty-floating-placeholder > .nifty-control--plain::placeholder,
+.nifty-floating.nifty-floating-placeholder > .nifty-textarea::placeholder {
+  color: #6c757d;
+  opacity: 1;
+}
+
+/* ======================
+   Textarea rows support
+   ====================== */
+.nifty-textarea {
+  height: auto;
+  min-height: unset;
+}
+
+.nifty-floating > .nifty-textarea {
+  height: auto;
+  min-height: unset;
+}

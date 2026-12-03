@@ -1,0 +1,31 @@
+.ngt-root .header-z-index {
+  z-index: 1 !important;
+}
+
+.ngt-root .grid-table > .cdk-header-row {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+}
+
+.ngt-root .grid-table > .cdk-header-row > .ngt-cell:not(.ngt-connector-cell) {
+  background: var(--ngt-header-bg, #f8f9fc) !important;
+}
+
+.ngt-root .grid-table > .cdk-header-row > .sticky-feature {
+  z-index: 7;
+}
+
+.ngt-root .grid-table .ngt-cell[role="gridcell"] {
+  position: relative;
+}
+
+.ngt-root .grid-table[role="grid"]:focus,
+.ngt-root .grid-table[role="grid"]:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.ngt-root .mar-lft {
+  margin-left: 10px;
+}

@@ -1,0 +1,26 @@
+import { Injectable } from "@angular/core";
+import {ConfigModel, PagerModel} from "./models";
+
+@Injectable({
+  providedIn: 'root'
+})
+export class PaginationConfig {
+  main: Partial<ConfigModel> = {
+    itemsPerPage: 10,
+    boundaryLinks: false,
+    directionLinks: true,
+    firstText: 'First',
+    previousText: 'Previous',
+    nextText: 'Next',
+    lastText: 'Last',
+    pageBtnClass: '',
+    rotate: true
+  };
+  pager: PagerModel = {
+    itemsPerPage: 15,
+    previousText: '« Previous',
+    nextText: 'Next »',
+    pageBtnClass: '',
+    align: true
+  };
+}

@@ -1,0 +1,40 @@
+{
+  "name": "grid-table",
+  "$schema": "../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "grid-table/src",
+  "projectType": "library",
+  "tags": [
+    "scope:components",
+    "type:ui"
+  ],
+  "targets": {
+    "test": {
+      "executor": "@angular/build:unit-test",
+      "options": {
+        "buildTarget": "grid-table:test-build",
+        "tsConfig": "grid-table/tsconfig.spec.json",
+        "runner": "vitest",
+        "watch": false
+      }
+    },
+    "test-build": {
+      "executor": "@angular/build:application",
+      "options": {
+        "outputPath": "dist/grid-table-tests",
+        "tsConfig": "grid-table/tsconfig.spec.json",
+        "polyfills": ["zone.js"],
+        "styles": []
+      }
+    },
+    "build": {
+      "executor": "@nx/angular:ng-packagr-lite",
+      "outputs": [
+        "{projectRoot}/dist"
+      ],
+      "options": {
+        "project": "grid-table/ng-package.json",
+        "tsConfig": "grid-table/tsconfig.lib.json"
+      }
+    }
+  }
+}

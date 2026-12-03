@@ -1,0 +1,304 @@
+<div class="ngt-toolbar">
+  <ng-content select="[toolbar]"></ng-content>
+  <div class="ngt-toolbar__slot">
+    <ng-content select="[toolbar-left]"></ng-content>
+  </div>
+  <div class="ngt-toolbar__slot ngt-toolbar__slot--right">
+    <ng-content select="[toolbar-right]"></ng-content>
+    @if (showSearch()) {
+    <div class="ngt-search">
+      <input type="text" [value]="searchText()" (input)="applyFilter($event)" autocomplete="off"
+              placeholder="Pesquisar" aria-label="Pesquisar na tabela">
+    </div>
+    }
+    @if (showReload()) {
+    <button type="button" class="ngt-icon-button" (click)="reload()" aria-label="Recarregar tabela">
+      <i class="pli-reload-2 fs-5"></i>
+    </button>
+    }
+  </div>
+</div>
+@if (loadError()) {
+  <div class="ngt-load-error" role="alert">
+    <span>{{ loadError() }}</span>
+    <button type="button" class="ngt-btn ngt-btn--sm" (click)="reload()">Tentar novamente</button>
+  </div>
+}
+<div cdkScrollable #gridTable class="ngt-scroll">
+  @if (_isServer) {
+    <ng-content/>
+  }
+  <cdk-table #gridRoot class="ngt-table grid-table" [class]="gridClass()" [attr.data-ngt-column-layout]="allColumnsHaveConfiguredWidths() ? 'fixed' : 'fluid'" [dataSource]="dataSource"
+             [trackBy]="trackByRow"
+             [multiTemplateDataRows]="effectiveHasSubItems()" nySort
+             role="grid"
+             [attr.tabindex]="enableCellNavigation() ? 0 : null"
+             [attr.aria-activedescendant]="activeDescendantId()"
+             [attr.aria-rowcount]="renderedRows().length"
+             [attr.aria-colcount]="columns().length"
+             [attr.aria-multiselectable]="'true'"
+             [attr.aria-busy]="isLoading() ? 'true' : 'false'"
+             (keydown)="enableCellNavigation() && onGridKeydown($event)">
+
+    @for (column of viewColumns(); let colIndex = $index; track column.columnDef; ) {
+      <ng-container cdkColumnDef="{{column.columnDef}}">
+        <cdk-header-cell [class.sticky-feature]="column.sticky"
+                         [class.ngt-fluid-layout-cell]="!allColumnsHaveConfiguredWidths()"
+                         [class.ngt-column-sized]="columnSizing.widths().has(column.columnDef)"
+                         [class.ngt-last-sticky]="column._isLastSticky"
+                         [class.nifty-grid-first-column]="column._isFirstColumn"
+                         [class.no-padding]="column._isNoPadding"
+                         [ngClass]="(column._isComment ? 'nft-w50 flex-shrink ' : column.class)"
+                         [ngStyle]="getColumnStyle(column)"
+                         class="nifty-flex-cell header-grid ngt-cell ngt-header-cell" [attr.data-content]="column.text"
+                         role="columnheader" [attr.aria-colindex]="colIndex + 1"
+                          [attr.data-col-index]="colIndex"
+                          [attr.data-column-def]="column.columnDef"
+                         *cdkHeaderCellDef [ny-sort-header]="column.columnDef" [disabled]="!column.sort">
+          @if (column._isComment) {
+            <div class="ngt-flex ngt-align-center ngt-justify-center ngt-w-full">
+              <svg viewBox="0 0 20 20" fill="currentColor" width="22" height="22">
+                <path
+                  d="M10.4339 1.95001C11.5975 1.94802 12.7457 2.2162 13.7881 2.73345C14.8309 3.25087 15.7392 4.0034 16.4416 4.93172C17.1439 5.86004 17.6211 6.93879 17.8354 8.08295C18.0498 9.22712 17.9955 10.4054 17.6769 11.525C17.3582 12.6447 16.7839 13.675 15.9992 14.5348C15.2144 15.3946 14.2408 16.0604 13.1549 16.4798C12.0689 16.8991 10.9005 17.0606 9.74154 16.9514C8.72148 16.8553 7.73334 16.5518 6.83716 16.0612L4.29488 17.2723C3.23215 17.7786 2.12265 16.6693 2.6287 15.6064L3.83941 13.0637C3.26482 12.0144 2.94827 10.8411 2.91892 9.64118C2.88616 8.30174 3.21245 6.97794 3.86393 5.80714C4.51541 4.63635 5.46834 3.66124 6.62383 2.98299C7.77896 2.30495 9.09445 1.9483 10.4339 1.95001ZM10.4339 1.95001C10.4343 1.95001 10.4347 1.95001 10.4351 1.95001L10.434 2.70001L10.4326 1.95001C10.433 1.95001 10.4334 1.95001 10.4339 1.95001ZM13.1214 4.07712C12.2867 3.66294 11.3672 3.44826 10.4354 3.45001L10.4329 3.45001C9.3608 3.44846 8.30778 3.73387 7.38315 4.2766C6.45852 4.81934 5.69598 5.59963 5.17467 6.5365C4.65335 7.47337 4.39226 8.53268 4.41847 9.6045C4.44469 10.6763 4.75726 11.7216 5.32376 12.6319C5.45882 12.8489 5.47405 13.1198 5.36416 13.3506L4.28595 15.6151L6.54996 14.5366C6.78072 14.4266 7.05158 14.4418 7.26863 14.5768C8.05985 15.0689 8.95456 15.3706 9.88225 15.458C10.8099 15.5454 11.7452 15.4162 12.6145 15.0805C13.4837 14.7448 14.2631 14.2119 14.8912 13.5236C15.5194 12.8354 15.9791 12.0106 16.2341 11.1144C16.4892 10.2182 16.5327 9.27504 16.3611 8.35918C16.1895 7.44332 15.8075 6.57983 15.2453 5.83674C14.6831 5.09366 13.9561 4.49129 13.1214 4.07712Z"
+                  fill="currentColor" fill-rule="evenodd" clip-rule="evenodd"></path>
+              </svg>
+            </div>
+          } @else if (column.type === 'switcher' && column.bulkUpdate) {
+            <div class="ngt-header-layout ngt-flex ngt-align-center ngt-w-full"
+                 [style.justify-content]="getColumnStyle(column)['justify-content']">
+               <span class="nifty-cell-header" [title]="column.text">{{ column.text }}</span>
+              <button type="button" class="ngt-header-action ngt-header-bulk-action" aria-label="Opções de atualização em massa" (keydown)="$event.stopPropagation()"
+                       (click)="$event.stopPropagation(); onBulkSwitcherTrigger(column, $event)"
+                      matTooltip="Opções de atualização em massa">
+                <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2v9m-3-3 3 3 3-3M9 3h5M9 7h5M2 14h12" /></svg>
+              </button>
+            </div>
+          } @else {
+            <div class="ngt-header-layout ngt-flex ngt-w-full"
+                 [style.justify-content]="getColumnStyle(column)['justify-content']"
+                 [style.align-items]="getColumnStyle(column)['align-items']">
+               <span class="nifty-cell-header" [title]="column.text">{{ column.text }}</span>
+              @if (column.headerDescription) {
+                <button type="button" class="ngt-header-action ngt-header-info" [matTooltip]="column.headerDescription" [attr.aria-label]="column.headerDescription" (keydown)="$event.stopPropagation()" (click)="$event.stopPropagation()">ⓘ</button>
+              }
+              @if (column.bulkUpdate) {
+                <button type="button" class="ngt-header-action ngt-header-bulk-action" aria-label="Aplicar valor a todas as linhas" (keydown)="$event.stopPropagation()"
+                        (click)="$event.stopPropagation(); openBulkEditor($event, column)"
+                        matTooltip="Aplicar valor a todas as linhas">
+                  <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2v9m-3-3 3 3 3-3M9 3h5M9 7h5M2 14h12" /></svg>
+                </button>
+              }
+            </div>
+          }
+          <grid-column-resize [column]="column" [enabled]="resizableColumns()"
+                              [width]="columnSizing.widths().get(column.columnDef) ?? null"
+                              (widthChange)="resizeColumn(column, $event)" />
+        </cdk-header-cell>
+        <ng-template cdkCellDef let-element let-index="index" let-dataIndex="dataIndex">
+          @let rowIndex = (dataIndex ?? index);
+          @let cellId = cellDomId(rowIndex, colIndex);
+          @let cellSelected = isCellSelected(rowIndex, colIndex);
+          @let cellActive = isActiveCell(rowIndex, colIndex);
+          @let cellSaving = isCellSaving(element, column);
+          @let cellError = isCellError(element, column);
+
+          <cdk-cell [class.sticky-feature]="column.sticky"
+                    [class.ngt-fluid-layout-cell]="!allColumnsHaveConfiguredWidths()"
+                    [class.ngt-column-sized]="columnSizing.widths().has(column.columnDef)"
+                    [class.ngt-last-sticky]="column._isLastSticky"
+                    [class.nifty-grid-first-column]="column._isFirstColumn"
+                    [class.no-padding]="column._isNoPadding"
+                    [class.ngt-status-cell]="column.type === 'status'"
+                    [ngClass]="(column._isComment ? 'nft-w50 flex-shrink ' : column.class)"
+                    [ngStyle]="getColumnStyle(column, element)"
+                    class="nifty-flex-cell ngt-cell ngt-data-cell"
+                    role="gridcell"
+                    [attr.id]="cellId"
+                    [attr.data-row-index]="rowIndex"
+                    [attr.data-col-index]="colIndex"
+                    [attr.aria-rowindex]="rowIndex + 1"
+                    [attr.aria-colindex]="colIndex + 1"
+                    [attr.aria-selected]="cellSelected ? 'true' : 'false'"
+                    [attr.aria-invalid]="cellError ? 'true' : null"
+                    [class.nifty-cell-active]="cellActive"
+                    [class.nifty-cell-selected]="cellSelected"
+                    [class.nifty-cell-saving]="cellSaving"
+                    [class.nifty-cell-error]="cellError"
+                    [class.ngt-cell-editable]="canEditColumn(column)"
+                    (mousedown)="enableCellNavigation() && onCellMouseDown($event, element, rowIndex, colIndex)"
+                    (dblclick)="enableCellNavigation() && onCellDblClick($event, element, column, rowIndex, colIndex)">
+            @if (colIndex === 0 && isRowEdited(element)) {
+              <span class="ngt-row-edited-indicator" title="Linha editada" aria-label="Linha editada"></span>
+            }
+            @if (shouldShowExpandCollapse(element, column, colIndex, viewColumns())) {
+              <div [gridRowExpandCollapse]="element">
+                <button type="button" class="nifty-flex-collapse ngt-cursor-pointer"
+                        [attr.aria-expanded]="!!element.open"
+                        [attr.aria-controls]="gridId + '-detail-' + rowIndex"
+                        [attr.aria-label]="element.open ? 'Recolher sub-table' : 'Expandir sub-table'">
+                  <i class="psi-arrow-right" aria-hidden="true"></i>
+                </button>
+              </div>
+            }
+            <div class="nifty-grid-edit-wrapper ngt-grid-edit-wrapper ngt-w-full ngt-h-full"
+                 [style.justify-content]="getColumnStyle(column, element)['justify-content']"
+                 [style.align-items]="getColumnStyle(column, element)['align-items']"
+                 [class.ngt-cursor-pointer]="canEditColumn(column)"
+                 [niftyGridEditCell]="{element, column}"
+                 [cell]="{element, column}"
+                  [field]="column.field"
+                  [commentsAppendTo]="commentsAppendTo()"
+                 [disabled]="!canEditColumn(column)"
+                 (selectedValue)="handleItemChange($any($event), element, column)">
+              <ng-container [ngTemplateOutlet]="(templates)()[column.columnDef] || noTemplate"
+                            [ngTemplateOutletContext]="{$implicit:element,column:column}">
+              </ng-container>
+            </div>
+            @if (cellError) {
+              <span class="grid-cell-state grid-cell-state--error"
+                    [gridCellErrorPopover]="getCellError(element, column)"
+                    gridCellErrorPopoverTitle="Erro ao salvar"
+                    aria-hidden="true">!</span>
+            } @else if (cellSaving) {
+              <span class="grid-cell-state grid-cell-state--saving" aria-hidden="true"></span>
+            }
+            <ng-template #noTemplate>
+              <div grid-template-cell
+                   class="ngt-w-full ngt-h-full"
+                   [column]="column"
+                   [element]="element"
+                   [isFirstColumn]="column._isFirstColumn"
+                   (handleItemChange)="handleRendererChange($event, element, column)"
+              ></div>
+            </ng-template>
+          </cdk-cell>
+        </ng-template>
+        <cdk-footer-cell class="nifty-flex-cell flex-cell-footer ngt-cell ngt-footer-cell"
+                         [class.ngt-fluid-layout-cell]="!allColumnsHaveConfiguredWidths()"
+                         [class.ngt-column-sized]="columnSizing.widths().has(column.columnDef)"
+                         [class.nifty-grid-first-column]="column._isFirstColumn"
+                         [class.last-cell]="(colIndex+1)==displayedColumns().length"
+                         [class.no-padding]="column._isNoPadding"
+                         [ngClass]="(column._isComment ? 'nft-w50 flex-shrink ' : column.class)"
+                         [class.sticky-feature]="column.sticky"
+                         [class.ngt-last-sticky]="column._isLastSticky"
+                         [attr.data-col-index]="colIndex"
+                         [ngStyle]="getColumnStyle(column)"
+                         *cdkFooterCellDef>
+          <div class="ngt-flex ngt-w-full ngt-gap-1"
+               [style.justify-content]="getColumnStyle(column)['justify-content']"
+               [style.align-items]="getColumnStyle(column)['align-items']">
+            @if (copyright() && !column._isComment && colIndex < (hasCommentColumn() ? 2 : 1)) {
+              <small class="mar-lft">{{ copyright() }}</small>
+            }
+          </div>
+        </cdk-footer-cell>
+      </ng-container>
+    }
+    @if (effectiveHasSubItems()) {
+      <ng-container cdkColumnDef="expandedDetail">
+        <cdk-cell class="ngt-detail-cell" *cdkCellDef="let element"
+                  [@detailExpand]="element.open ? 'expanded' : 'collapsed'">
+          <div class="ngt-detail-inner">
+            <!--SUB-TABLE-->
+            @defer (when element.open && hasSubTable(element)) {
+              <nifty-grid-sub-table [element]="element"
+                                    [data]="resolveSubItems(element)"
+                                    [endpoint]="resolveSubItemEndpoint(element)"
+                                    [remote]="resolveSubRemote(element)"
+                                    [persist-config]="subPersistConfig()"
+                                    [persist-debounce-ms]="subPersistDebounceMs()"
+                                    [primary-key]="primaryKey()"
+                                    [comment]="effectiveCommentSubItem()"
+                                    [row-selection]="effectiveSubRowSelection()"
+                                    [comments-append-to]="commentsAppendTo()"
+                                    [per-page]="perPageSubItem()"
+                                    [show-per-page]="showPerPage()"
+                                    [per-page-options]="perPageOptionsInput()"
+                                    [params]="params()"
+                                    [reload-debounce-ms]="reloadDebounceMs()"
+                                    [server-response-paths]="serverResponsePaths()"
+                                    [columns]="configuredSubColumns()"
+                                    [catalogs]="effectiveCatalogs()"
+                                    [row-details]="subRowDetails() ?? rowDetails()"
+                                    [table-key]="detailsTableKey() + ':sub'"
+                                    [user-key]="userKey()"
+                                    [show-connector]="effectiveSubtableConnectors()"
+                                    [resizable-columns]="resizableColumns()"
+                                    [show-search]="showSubSearch()"
+                                    [show-reload]="showSubReload()"
+                                    (columnResized)="columnResized.emit($event)"
+                                    [columnDefinitions]="subColumnDefinitions()"
+                                    [context-menu]="subContextMenu()"
+                                    [toolbar-template]="subToolbarTemplate()"
+                                    [toolbar-left-template]="subToolbarLeftTemplate()"
+                                    [toolbar-right-template]="subToolbarRightTemplate()"
+                                    (itemChanged)="onSubItemChanged($event, element)"
+                                    (selectedRowsChange)="subSelectionChanged.emit({parentRow: element, selectedRows: $event})"
+                                    (statusChanged)="onSubStatusChanged($event, element)"></nifty-grid-sub-table>
+            } @placeholder {
+              <div class="subtable-placeholder">sem sub-table</div>
+            }
+            <!-- ./SUB-TABLE-->
+          </div>
+        </cdk-cell>
+      </ng-container>
+    }
+    <cdk-header-row class="nifty-flex-table-item header ngt-row ngt-header-row" *cdkHeaderRowDef="displayedColumns()"></cdk-header-row>
+    <cdk-row class="nifty-flex-table-item body ngt-row ngt-data-row"
+             *cdkRowDef="let row; columns: displayedColumns(); let index=index; let dataIndex=dataIndex; let isOdd=odd; let isEven=even;let isLast=last"
+             [class.nifty-flex-sub]="row.open"
+             [class.grid-change-color]="row.error"
+             [class.nifty-cell-danger]="row.error"
+             [class.selected]="isRowSelected(row)"
+             [class.ngt-row-edited]="isRowEdited(row)"
+             [attr.data-edited]="isRowEdited(row) ? 'true' : null"
+             [class.ngt-row--odd]="((dataIndex ?? index) % 2) === 1"
+             [class.ngt-row--even]="((dataIndex ?? index) % 2) === 0"
+             role="row"
+             [attr.data-row-index]="dataIndex ?? index"
+             [attr.data-row-id]="getRowId(row)"
+             [attr.aria-selected]="isRowSelected(row) ? 'true' : 'false'"
+             (click)="handleRowClick($event, row, (dataIndex ?? index)!)"
+             (contextmenu)="onHostContextMenu($event)">
+    </cdk-row>
+    @if (effectiveHasSubItems()) {
+      <cdk-row class="nifty-flex-table-sub-item ngt-w-full ngt-row ngt-detail-row"
+               *cdkRowDef="let row; columns: ['expandedDetail']; let index=index; let dataIndex=dataIndex"
+               [attr.id]="gridId + '-detail-' + (dataIndex ?? index)"
+               [class.ngt-detail-row--open]="row.open && hasSubTable(row)"
+               [style.display]="row.open && hasSubTable(row) ? '' : 'none'"></cdk-row>
+    }
+    <cdk-footer-row class="nifty-flex-table-item footer ngt-row ngt-footer-row" *cdkFooterRowDef="displayedColumns()"
+                    [style.display]="showFooter() ? '' : 'none'" [attr.aria-hidden]="!showFooter()"></cdk-footer-row>
+    <!-- EMPTY DATA-->
+    <div *cdkNoDataRow class="nifty-flex-table-item sub-item no-data ngt-row ngt-empty-row">
+      <div class="nifty-flex-cell border text-overflow ngt-cell">
+        <div class="ngt-flex ngt-flex-col ngt-align-center ngt-text-pink ngt-mt-1 ">
+          <i class="{{noDataIcon()}}"></i>
+          <small>{{ isLoading() ? 'Carregando dados…' : noDataText() }}</small>
+        </div>
+      </div>
+    </div>
+  </cdk-table>
+</div>
+<div class="ngt-pagination">
+  @if (showPerPage()) {
+    <div class="nifty-form-group ngt-pagination__per-page">
+      <ngt-select-box
+        [data]="perPageSelectOptions()"
+        field-text="label"
+        field-value="value"
+        [allow-clear]="false"
+        placeholder="Itens por pagina"
+        [value]="perPageState()"
+        (selectedItemChange)="onPerPageSelected($event)">
+      </ngt-select-box>
+    </div>
+  }
+  <nifty-pagination #gridPagination [items-per-page]="perPageState()" [total-items]="totalItems()" next-text="Próximo"
+                    previous-text="Anterior"></nifty-pagination>
+</div>
+
+
+

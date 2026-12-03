@@ -1,0 +1,140 @@
+<div #host class="nifty-datepicker">
+  @if (showInput()) {
+    <div class="nifty-datepicker-input" [class.has-clear]="clearable() && hasSelection()" (click)="toggle()">
+      <input
+        type="text"
+        class="nifty-control"
+        [placeholder]="placeholder()"
+        [readonly]="true"
+        [disabled]="disabled()"
+        [value]="displayValue()"
+        [attr.aria-label]="placeholder()"
+        [attr.aria-expanded]="isOpen()"
+        (keydown.enter)="$event.preventDefault(); toggle()"
+        (keydown.space)="$event.preventDefault(); toggle()"
+      />
+      @if (clearable() && hasSelection()) {
+        <button type="button" class="datepicker-clear" aria-label="Limpar período" (click)="clearSelection($event)">×</button>
+      }
+    </div>
+  }
+
+  @if (inline() && isOpen()) {
+    <div class="datepicker-layout is-inline">
+      <ng-container [ngTemplateOutlet]="calendarContent" />
+    </div>
+  }
+</div>
+
+<ng-template #calendarTemplate>
+  <div class="datepicker-layout is-overlay">
+    <ng-container [ngTemplateOutlet]="calendarContent" />
+  </div>
+</ng-template>
+
+<ng-template #calendarContent>
+  <div [ngClass]="containerClass()" role="group" aria-label="Calendário. Use as setas para navegar, Enter para selecionar e Escape para fechar.">
+        @if (dual()) {
+          <div class="dp-dual">
+            <ng-container
+              [ngTemplateOutlet]="calendarTpl"
+              [ngTemplateOutletContext]="{
+                month: currentMonth(),
+                days: calendarDays(),
+                showPrevious: true,
+                showNext: false
+              }"
+            />
+
+            <div class="dp-sep"></div>
+
+            <ng-container
+              [ngTemplateOutlet]="calendarTpl"
+              [ngTemplateOutletContext]="{
+                month: secondMonth(),
+                days: secondCalendarDays(),
+                showPrevious: false,
+                showNext: true
+              }"
+            />
+          </div>
+        } @else {
+          <ng-container
+            [ngTemplateOutlet]="calendarTpl"
+            [ngTemplateOutletContext]="{
+              month: currentMonth(),
+              days: calendarDays(),
+              showPrevious: true,
+              showNext: true
+            }"
+          />
+        }
+
+        @if (mode() === 'range') {
+          <div class="dp-pills">
+            <button type="button" class="pill" [class.on]="isPresetActive(1)" [disabled]="!canApplyPreset(1)" (click)="applyPreset(1)">+ 1 dia</button>
+            <button type="button" class="pill" [class.on]="isPresetActive(3)" [disabled]="!canApplyPreset(3)" (click)="applyPreset(3)">+ 3 dias</button>
+            <button type="button" class="pill" [class.on]="isPresetActive(7)" [disabled]="!canApplyPreset(7)" (click)="applyPreset(7)">+ 7 dias</button>
+          </div>
+        }
+  </div>
+</ng-template>
+
+<ng-template
+  #calendarTpl
+  let-month="month"
+  let-days="days"
+  let-showPrevious="showPrevious"
+  let-showNext="showNext"
+>
+  <div>
+    <div class="dp-hdr">
+      @if (showPrevious) {
+        <button type="button" class="dp-nav" aria-label="anterior" (click)="previousMonth()">
+          ‹
+        </button>
+      } @else {
+        <div class="dp-sp"></div>
+      }
+      <span class="dp-title" aria-live="polite" aria-atomic="true">{{ monthTitle(month) }}</span>
+      @if (showNext) {
+        <button type="button" class="dp-nav" aria-label="próximo" (click)="nextMonth()">
+          ›
+        </button>
+      } @else {
+        <div class="dp-sp"></div>
+      }
+    </div>
+    <div class="dp-wds">
+      @for (day of weekDays; track day) {
+        <div class="dp-wd">{{ day }}</div>
+      }
+    </div>
+    <div class="dp-grid">
+      @for (day of days; track day.timestamp) {
+        <button
+          type="button"
+          class="dp-day"
+          [class.ot]="day.otherMonth"
+          [class.tod]="day.today"
+          [class.sel]="day.selected"
+          [class.rs]="day.rangeStart"
+          [class.re]="day.rangeEnd"
+          [class.ir]="day.inRange"
+          [class.dis]="day.disabled"
+          [disabled]="disabled() || day.disabled"
+          [attr.aria-label]="day.ariaLabel + (day.rangeStart ? ', início do período' : day.rangeEnd ? ', fim do período' : day.inRange ? ', no período' : '')"
+          [attr.aria-pressed]="day.selected || day.rangeStart || day.rangeEnd"
+          [attr.tabindex]="isFocusedDay(day) ? 0 : -1"
+          [attr.data-date]="day.timestamp"
+          (click)="pick(day)"
+          (keydown)="onDayKeydown($event, day)"
+          (mouseenter)="previewRange(day)"
+          (mouseleave)="clearPreviewRange()"
+        >
+          <span class="dp-i">{{ day.label }}</span>
+        </button>
+      }
+    </div>
+  </div>
+</ng-template>
