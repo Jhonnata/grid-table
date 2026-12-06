@@ -434,9 +434,8 @@ export class GridTableComponent implements OnInit, OnDestroy {
     return result;
   });
   /**
-   * A width is treated as an exact layout contract only when every visible
-   * column has one. With a partial definition, columns use their configured
-   * width as a flex basis and share the remaining table space.
+   * Reports whether every visible column has a configured width. In partial
+   * layouts, configured columns stay fixed and the others fill remaining space.
    */
   readonly allColumnsHaveConfiguredWidths = computed(() => {
     const columns = this.viewColumns();
@@ -552,9 +551,7 @@ export class GridTableComponent implements OnInit, OnDestroy {
     const width = override != null ? `${override}px` : column.width ?? (column.type === 'comment' ? '50px' : '');
     const className = column.class ?? '';
     const stickyLeft = (column as GridRenderColumn)._stickyLeft ?? '';
-    const fluidLayout = !this.allColumnsHaveConfiguredWidths();
-
-    const cacheKey = `${column.columnDef}|${width}|${column.minWidth ?? ''}|${column.maxWidth ?? ''}|${className}|${justify}|${alignItems}|${stickyLeft}|${fluidLayout}`;
+    const cacheKey = `${column.columnDef}|${width}|${column.minWidth ?? ''}|${column.maxWidth ?? ''}|${className}|${justify}|${alignItems}|${stickyLeft}`;
     const cached = this.columnStyleCache.get(cacheKey);
     if (cached) return cached;
 
@@ -567,17 +564,11 @@ export class GridTableComponent implements OnInit, OnDestroy {
       styles['min-width'] = width;
       styles['max-width'] = width;
       styles['flex'] = '0 0 auto';
-    } else if (width && fluidLayout) {
-      // In a fluid table, configured widths are flex bases rather than fixed
-      // widths so every column can share the remaining available space.
-      styles['width'] = 'auto';
-      styles['flex'] = `1 1 ${width}`;
-      if (column.minWidth) styles['min-width'] = `${column.minWidth}px`;
-      else if (column.type !== 'comment') styles['min-width'] = '100px';
-      if (column.maxWidth) styles['max-width'] = `${column.maxWidth}px`;
     } else if (width) {
+      // A configured or user-resized width is an exact contract, whether or
+      // not the other columns have widths. Unconfigured columns take the slack.
       styles['width'] = width;
-      styles['min-width'] = width;
+      styles['min-width'] = column.minWidth ? `${column.minWidth}px` : width;
       styles['max-width'] = width;
       styles['flex'] = '0 0 auto';
     } else {
