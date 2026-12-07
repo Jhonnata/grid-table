@@ -174,6 +174,8 @@
           </cdk-cell>
         </ng-template>
         <cdk-footer-cell class="nifty-flex-cell flex-cell-footer ngt-cell ngt-footer-cell"
+                         [class.ngt-copyright-footer-main]="copyright() && !column._isComment && colIndex === (hasCommentColumn() ? 1 : 0)"
+                         [class.ngt-copyright-footer-hidden]="copyright() && (column._isComment || colIndex !== (hasCommentColumn() ? 1 : 0))"
                          [class.ngt-fluid-layout-cell]="!allColumnsHaveConfiguredWidths()"
                          [class.ngt-column-sized]="columnSizing.widths().has(column.columnDef)"
                          [class.nifty-grid-first-column]="column._isFirstColumn"
