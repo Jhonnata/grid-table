@@ -174,8 +174,6 @@
           </cdk-cell>
         </ng-template>
         <cdk-footer-cell class="nifty-flex-cell flex-cell-footer ngt-cell ngt-footer-cell"
-                         [class.ngt-copyright-footer-main]="copyright() && !column._isComment && colIndex === (hasCommentColumn() ? 1 : 0)"
-                         [class.ngt-copyright-footer-hidden]="copyright() && (column._isComment || colIndex !== (hasCommentColumn() ? 1 : 0))"
                          [class.ngt-fluid-layout-cell]="!allColumnsHaveConfiguredWidths()"
                          [class.ngt-column-sized]="columnSizing.widths().has(column.columnDef)"
                          [class.nifty-grid-first-column]="column._isFirstColumn"
@@ -187,13 +185,7 @@
                          [attr.data-col-index]="colIndex"
                          [ngStyle]="getColumnStyle(column)"
                          *cdkFooterCellDef>
-          <div class="ngt-flex ngt-w-full ngt-gap-1"
-               [style.justify-content]="getColumnStyle(column)['justify-content']"
-               [style.align-items]="getColumnStyle(column)['align-items']">
-            @if (copyright() && !column._isComment && colIndex < (hasCommentColumn() ? 2 : 1)) {
-              <small class="mar-lft">{{ copyright() }}</small>
-            }
-          </div>
+          <div class="ngt-flex ngt-w-full ngt-gap-1"></div>
         </cdk-footer-cell>
       </ng-container>
     }
@@ -271,7 +263,12 @@
                [class.ngt-detail-row--open]="row.open && hasSubTable(row)"
                [style.display]="row.open && hasSubTable(row) ? '' : 'none'"></cdk-row>
     }
-    <cdk-footer-row class="nifty-flex-table-item footer ngt-row ngt-footer-row" *cdkFooterRowDef="displayedColumns()"
+    <ng-container cdkColumnDef="copyrightFooter">
+      <cdk-footer-cell class="ngt-cell ngt-footer-cell ngt-copyright-footer-cell" *cdkFooterCellDef>
+        <small>{{ copyright() }}</small>
+      </cdk-footer-cell>
+    </ng-container>
+    <cdk-footer-row class="nifty-flex-table-item footer ngt-row ngt-footer-row" *cdkFooterRowDef="copyright() ? ['copyrightFooter'] : displayedColumns()"
                     [style.display]="showFooter() ? '' : 'none'" [attr.aria-hidden]="!showFooter()"></cdk-footer-row>
     <!-- EMPTY DATA-->
     <div *cdkNoDataRow class="nifty-flex-table-item sub-item no-data ngt-row ngt-empty-row">

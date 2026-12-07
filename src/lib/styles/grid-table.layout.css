@@ -1053,13 +1053,12 @@ html[data-theme="dark"] .ngt-root .ngt-status-cell .nifty-flex-status-note-wrapp
   border-bottom: 1px solid var(--ngt-border);
   background: #fff;
 }
-.ngt-root .ngt-footer-row > .ngt-cell.ngt-copyright-footer-main {
+.ngt-root .ngt-footer-row > .ngt-cell.ngt-copyright-footer-cell {
   flex: 1 1 0% !important;
   width: 100% !important;
-  min-width: 0 !important;
+  min-width: 100% !important;
   max-width: none !important;
 }
-.ngt-root .ngt-footer-row > .ngt-cell.ngt-copyright-footer-hidden { display: none !important; }
 
 .ngt-root .ngt-Pagination,
 .ngt-root .ngt-pagination {

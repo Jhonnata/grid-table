@@ -113,11 +113,6 @@ import {Guid} from 'guid-typescript';
           {{ label() }}
           <ng-content select="label"></ng-content>
         </label>
-      } @else {
-        <label class="nifty-check-label ngt-pl-1 ngt-text-xs  ngt-hide ngt-show-md-flex ngt-align-center" [for]="id()">
-          {{ checkedState() ? 'ativo' : 'inativo' }}
-        </label>
-        <ng-content/>
       }
     </div>
   `
