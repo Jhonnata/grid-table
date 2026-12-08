@@ -4,6 +4,7 @@ import {Component, computed, inject, signal, viewChild} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {MatTooltip} from '@angular/material/tooltip';
 import {jsonServerEnabled} from './demo-api';
+import {GridExamplesComponent} from './examples/grid-examples.component';
 import {PricingDemoComponent} from './pricing/pricing-demo.component';
 import {
     GridPersistConfig,
@@ -109,6 +110,7 @@ function buildLargeTurmasList(courseId: string, courseCode: string, count = 100)
         NSubgridColumn,
         MatTooltip,
         PricingDemoComponent,
+        GridExamplesComponent,
     ],
     template: `
         <div id="root" class="root tm--expanded-hd">
@@ -458,16 +460,20 @@ function buildLargeTurmasList(courseId: string, courseCode: string, count = 100)
                                 </div>
                                 <div class="appearance-tabs__panel" id="appearance-panel" role="tabpanel"
                                      [attr.aria-labelledby]="'appearance-tab-' + activeAppearanceTab()">
+                                    @if (activeAppearanceTab() === 'examples') {
+                                        <grid-examples/>
+                                    } @else {
                                     <p class="appearance-tabs__description">
                                         <code>&lt;grid-table appearance="{{ activeAppearanceTab() }}"&gt;</code>
                                         {{ activeAppearanceTabInfo().description }}
                                     </p>
-                                    @for (tab of [activeAppearanceTab()]; track tab) {
+                                    @for (tab of [activeAppearance()]; track tab) {
                                         <grid-table [attr.data-demo]="'appearance-' + tab"
                                                     [appearance]="tab" [theme]="demoTheme()" [show-footer]="false"
                                                     [columns]="appearanceTabColumns" [data]="appearanceTabRows()"
                                                     [per-page]="10"
                                                     (itemChanged)="onAppearanceTabChanged($event)"/>
+                                    }
                                     }
                                 </div>
                             </div>
@@ -1415,7 +1421,7 @@ export class App {
         {value: 'static-borderless', label: 'Sem bordas', description: 'Sem divisórias'},
         {value: 'static-bordered', label: 'Bordas completas', description: 'Bordas em todas as células'},
     ];
-    readonly appearanceTabs: ReadonlyArray<{ value: GridTableAppearance; label: string; description: string }> = [
+    readonly appearanceTabs: ReadonlyArray<{ value: GridTableAppearance | 'examples'; label: string; description: string }> = [
         {value: 'grid', label: 'Grid', description: 'Padrão: bordas completas, faixa lateral colorida e hover.'},
         {value: 'clean', label: 'Clean', description: 'Sem faixa lateral e sem divisórias verticais; cabeçalho suave.'},
         {value: 'basic', label: 'Basic', description: 'Tabela estática do Nifty com divisórias horizontais.'},
@@ -1424,8 +1430,10 @@ export class App {
         {value: 'small', label: 'Small', description: 'Densidade compacta por padrão.'},
         {value: 'borderless', label: 'Borderless', description: 'Sem bordas nem divisórias.'},
         {value: 'bordered', label: 'Bordered', description: 'Bordas em todas as células.'},
+        {value: 'examples', label: 'Novos exemplos ✦', description: 'Recursos do grid-table em exemplos interativos.'},
     ];
-    readonly activeAppearanceTab = signal<GridTableAppearance>('grid');
+    readonly activeAppearanceTab = signal<GridTableAppearance | 'examples'>('grid');
+    readonly activeAppearance = computed(() => this.activeAppearanceTab() as GridTableAppearance);
     readonly activeAppearanceTabInfo = computed(() => this.appearanceTabs.find(tab => tab.value === this.activeAppearanceTab())!);
     readonly appearanceTabColumns: IGridColumn[] = [
         {columnDef: 'curso', field: 'nome', text: 'Curso', type: 'text', width: '40%', editable: true, options: {inline: true}},
