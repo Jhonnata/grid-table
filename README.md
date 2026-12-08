@@ -6,6 +6,9 @@ Projeto de demonstração do [`@algures/grid-table`](https://www.npmjs.com/packa
 
 ```bash
 npm install
+npm run dev     # sobe API + app juntos
+
+# ou separadamente:
 npm run api     # API fake (json-server) em http://localhost:3000
 npm start       # app em http://localhost:4200
 ```

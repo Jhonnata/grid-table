@@ -15,7 +15,8 @@
     "test:details": "node performance/details-validation.cjs",
     "test:audit": "node performance/audit-browser.cjs",
     "test:api": "node server/verify-api.mjs",
-    "test:pricing": "node --test server/pricing-domain.spec.mjs server/pricing-api.spec.mjs server/pricing-course-status.spec.mjs && node performance/pricing-validation.mjs"
+    "test:pricing": "node --test server/pricing-domain.spec.mjs server/pricing-api.spec.mjs server/pricing-course-status.spec.mjs && node performance/pricing-validation.mjs",
+    "dev": "concurrently -k -n api,app -c blue,green \"npm:api\" \"npm:start\""
   },
   "dependencies": {
     "@algures/components": "^0.2.3",
@@ -40,6 +41,7 @@
     "@angular/build": "^22.3.0",
     "@angular/cli": "^22.3.0",
     "@angular/compiler-cli": "^22.3.0",
+    "concurrently": "^10.1.0",
     "json-server": "1.0.0-beta.15",
     "lowdb": "^7.0.1",
     "playwright-core": "1.65.0",
