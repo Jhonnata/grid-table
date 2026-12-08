@@ -3,6 +3,7 @@ import {Observable} from 'rxjs';
 import {IGridColumn, IGridRow} from '../interfaces/grid-interfaces';
 
 export type GridRemoteOperation = 'load' | 'create' | 'update' | 'delete';
+export type GridTableAppearance = 'grid' | 'clean' | 'basic' | 'striped' | 'hover' | 'small' | 'borderless' | 'bordered';
 export type GridRemoteHeaders = Record<string, string | string[]> | HttpHeaders;
 
 export interface GridQuery {
@@ -78,10 +79,11 @@ export interface GridCatalogSource<T = unknown> {
 
 export interface GridRemoteTableSettings {
   theme?: string;
-  appearance?: 'grid' | 'clean';
+  appearance?: GridTableAppearance;
   density?: 'compact' | 'default' | 'comfortable';
   headerStyle?: 'default' | 'muted' | 'board';
   stripedRows?: boolean;
+  hoverRows?: boolean;
   subtableConnectors?: boolean;
   pageSize?: number;
 }
@@ -111,7 +113,7 @@ export interface GridTablePreferences {
   pageSize?: number;
   density?: 'compact' | 'default' | 'comfortable';
   theme?: string;
-  appearance?: 'grid' | 'clean';
+  appearance?: GridTableAppearance;
 }
 
 export interface GridBootstrapResponse<T extends IGridRow = IGridRow> {

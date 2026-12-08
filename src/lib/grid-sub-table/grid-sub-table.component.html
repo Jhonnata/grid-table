@@ -37,7 +37,7 @@
      [class.has-scroll-right]="canScrollRight()">
   <div cdkScrollable #scrollViewport class="grid-subtable-scroll">
     <cdk-table #subGridRoot class="ngt-table ngt-sub-table grid-sub-table" [attr.data-ngt-column-layout]="allColumnsHaveConfiguredWidths() ? 'fixed' : 'fluid'" [dataSource]="dataSource" [trackBy]="trackByRow" nySort
-               role="grid" tabindex="0" [attr.aria-busy]="isLoading() ? 'true' : 'false'">
+               [style.min-width]="tableMinWidth()" role="grid" tabindex="0" [attr.aria-busy]="isLoading() ? 'true' : 'false'">
       <ng-container cdkColumnDef="arrow">
         <cdk-header-cell class="ngt-cell ngt-connector-cell" [class.sticky-feature]="hasStickyColumns()" *cdkHeaderCellDef>
           <span class="ngt-connector ngt-connector--header" aria-hidden="true"></span>

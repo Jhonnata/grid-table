@@ -1,6 +1,7 @@
 import {ChangeDetectionStrategy, Component, DOCUMENT, ElementRef, inject, input, NgZone, OnDestroy, output} from '@angular/core';
 import {IGridColumn} from '../interfaces/grid-interfaces';
 import {GridColumnWidthChange} from './grid-column-sizing';
+import {GRID_COLUMN_MIN_WIDTH} from './grid-column-layout';
 
 @Component({
   selector: 'grid-column-resize',
@@ -32,7 +33,7 @@ export class GridColumnResize implements OnDestroy {
   private readonly zone = inject(NgZone);
   private cleanup: (() => void) | null = null;
 
-  minWidth(): number { return Math.max(24, this.column().minWidth ?? (this.column().type === 'comment' ? 40 : 80)); }
+  minWidth(): number { return Math.max(GRID_COLUMN_MIN_WIDTH, this.column().minWidth ?? GRID_COLUMN_MIN_WIDTH); }
   maxWidth(): number { return Math.max(this.minWidth(), this.column().maxWidth ?? 1200); }
   private clamp(width: number): number { return Math.round(Math.max(this.minWidth(), Math.min(this.maxWidth(), width))); }
   private header(): HTMLElement | null { return this.element.nativeElement.closest<HTMLElement>('.ngt-header-cell'); }

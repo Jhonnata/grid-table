@@ -695,9 +695,9 @@ describe('GridTable editing integration', () => {
     const name = fixture.nativeElement.querySelector('[data-column-def="name"]');
     const amount = fixture.nativeElement.querySelector('[data-column-def="amount"]');
     expect(table.getAttribute('data-ngt-column-layout')).toBe('fluid');
-    expect(name.style.width).toBe('auto');
-    expect(name.style.flex).toContain('1 1 220px');
-    expect(amount.style.flex).toContain('1 1');
+    expect(name.style.width).toBe('220px');
+    expect(name.style.flex).toContain('0 0 auto');
+    expect(amount.style.flex).toContain('1 0');
   });
 
   it('shows search and reload by default and allows hiding them in the main and sub grids', async () => {

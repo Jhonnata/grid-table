@@ -88,6 +88,8 @@ import {GridCatalogService} from './catalog/grid-catalog.service';
 import {isInlineEditor} from './utils/grid-inline-editor';
 import {GridColumnResize} from './column-resize/grid-column-resize.component';
 import {GridColumnSizing, GridColumnWidthChange} from './column-resize/grid-column-sizing';
+import {configuredColumnWidth, GRID_COLUMN_MIN_WIDTH, gridTableMinWidth} from './column-resize/grid-column-layout';
+import {GridTableAppearance} from './remote/grid-remote.types';
 import {IGridColumnResizePayload} from './interfaces/grid-interfaces';
 import {gridCellValuesEqual, normalizeGridCellValue} from './utils/grid-cell-value';
 import {isGridColumnEditable} from './utils/grid-column-value';
@@ -224,7 +226,9 @@ let gridTableUid = 0;
     class: 'ngt-root',
     '[attr.data-ngt-theme]': 'effectiveTheme()',
     '[attr.data-ngt-appearance]': 'effectiveAppearance()',
-    '[attr.data-ngt-row-accent]': 'rowAccent() && effectiveAppearance() !== "clean"',
+    '[attr.data-ngt-row-accent]': 'rowAccent() && effectiveAppearance() === "grid"',
+    '[attr.data-ngt-static-table]': 'isStaticTableAppearance()',
+    '[attr.data-ngt-hover]': 'effectiveHoverRows()',
     '[attr.data-ngt-header-style]': 'effectiveHeaderStyle()',
     '[attr.data-ngt-density]': 'effectiveDensity()',
     '[attr.data-ngt-striped]': 'effectiveStripedRows()',
@@ -310,11 +314,12 @@ export class GridTableComponent implements OnInit, OnDestroy {
   preferencesLocalFallback = input(true, {transform: booleanAttribute, alias: 'preferences-local-fallback'});
   settingsOverrides = input<Partial<GridRemoteTableSettings>>({}, {alias: 'settings-overrides'});
   theme = input<GridTheme>('gray');
-  appearance = input<'grid' | 'clean'>('grid');
+  appearance = input<GridTableAppearance>('grid');
   rowAccent = input(true, {transform: booleanAttribute, alias: 'row-accent'});
   headerStyle = input<'default' | 'muted' | 'board'>('default', {alias: 'header-style'});
   density = input<'compact' | 'default' | 'comfortable'>('default');
   stripedRows = input(false, {transform: booleanAttribute, alias: 'striped-rows'});
+  hoverRows = input<boolean | null, unknown>(null, {alias: 'hover-rows', transform: value => value == null ? null : booleanAttribute(value)});
   subtableConnectors = input(true, {transform: booleanAttribute, alias: 'subtable-connectors'});
   resizableColumns = input(true, {transform: booleanAttribute, alias: 'resizable-columns'});
   showSearch = input(true, {transform: booleanAttribute, alias: 'show-search'});
@@ -441,10 +446,11 @@ export class GridTableComponent implements OnInit, OnDestroy {
     const columns = this.viewColumns();
     return columns.length > 0 && columns.every(column => this.hasConfiguredWidth(column));
   });
+  readonly tableMinWidth = computed(() => gridTableMinWidth(this.viewColumns(), this.columnSizing.widths()));
   private hasConfiguredWidth(column: IGridColumn): boolean {
     return this.columnSizing.widths().has(column.columnDef)
       || !!column.width
-      || /\bnft-w\d+\b/.test(column.class ?? '');
+      || /\bnft-(?:w)?\d+\b/.test(column.class ?? '');
   }
   displayedColumns = computed(() => this.store.visibleColumnDefs());
   templates = computed<Record<string, TemplateRef<any>>>(() => {
@@ -527,10 +533,12 @@ export class GridTableComponent implements OnInit, OnDestroy {
   readonly detailsTableKey = computed(() => this.tableKey().trim() || this.remote()?.endpoint || this.endpoint() || `grid:${typeof location === 'undefined' ? '' : location.pathname}:${this.columns().map(column => column.columnDef).join(',')}`);
   readonly effectiveCatalogs = computed(() => ({...(this.remoteDefinition()?.catalogs ?? {}), ...(this.catalogs() ?? {})}));
   readonly effectiveTheme = computed<GridTheme>(() => (this.settingsOverrides().theme ?? this.remotePreferences()?.theme ?? this.remoteSettings()?.theme ?? this.theme()) as GridTheme);
-  readonly effectiveAppearance = computed<'grid' | 'clean'>(() => this.settingsOverrides().appearance ?? this.remotePreferences()?.appearance ?? this.remoteSettings()?.appearance ?? this.appearance());
-  readonly effectiveDensity = computed<'compact' | 'default' | 'comfortable'>(() => this.settingsOverrides().density ?? this.remotePreferences()?.density ?? this.remoteSettings()?.density ?? this.density());
+  readonly effectiveAppearance = computed<GridTableAppearance>(() => this.settingsOverrides().appearance ?? this.remotePreferences()?.appearance ?? this.remoteSettings()?.appearance ?? this.appearance());
+  readonly isStaticTableAppearance = computed(() => !['grid', 'clean'].includes(this.effectiveAppearance()));
+  readonly effectiveDensity = computed<'compact' | 'default' | 'comfortable'>(() => this.settingsOverrides().density ?? this.remotePreferences()?.density ?? this.remoteSettings()?.density ?? (this.effectiveAppearance() === 'small' && this.density() === 'default' ? 'compact' : this.density()));
   readonly effectiveHeaderStyle = computed<'default' | 'muted' | 'board'>(() => this.settingsOverrides().headerStyle ?? this.remoteSettings()?.headerStyle ?? this.headerStyle());
-  readonly effectiveStripedRows = computed(() => this.settingsOverrides().stripedRows ?? this.remoteSettings()?.stripedRows ?? this.stripedRows());
+  readonly effectiveStripedRows = computed(() => this.settingsOverrides().stripedRows ?? this.remoteSettings()?.stripedRows ?? (this.stripedRows() || this.effectiveAppearance() === 'striped'));
+  readonly effectiveHoverRows = computed(() => this.settingsOverrides().hoverRows ?? this.remoteSettings()?.hoverRows ?? this.hoverRows() ?? (!this.isStaticTableAppearance() || this.effectiveAppearance() === 'hover'));
   readonly effectiveSubtableConnectors = computed(() => this.settingsOverrides().subtableConnectors ?? this.remoteSettings()?.subtableConnectors ?? this.subtableConnectors());
   readonly effectiveSubItemField = computed(() => this.remoteDefinition()?.subtable?.field ?? this.subItemField());
   readonly effectiveHasSubItems = computed(() => this.hasSubItems() || !!this.remoteDefinition()?.subtable);
@@ -548,7 +556,7 @@ export class GridTableComponent implements OnInit, OnDestroy {
     const valign = column.valign || 'middle';
     const alignItems = this.resolveValign(valign);
     const override = this.columnSizing.widths().get(column.columnDef);
-    const width = override != null ? `${override}px` : column.width ?? (column.type === 'comment' ? '50px' : '');
+    const width = override != null ? `${override}px` : configuredColumnWidth(column) ?? '';
     const className = column.class ?? '';
     const stickyLeft = (column as GridRenderColumn)._stickyLeft ?? '';
     const cacheKey = `${column.columnDef}|${width}|${column.minWidth ?? ''}|${column.maxWidth ?? ''}|${className}|${justify}|${alignItems}|${stickyLeft}`;
@@ -558,8 +566,7 @@ export class GridTableComponent implements OnInit, OnDestroy {
     const styles: Record<string, string> = {};
     if (override != null) styles['--ngt-column-width'] = width;
     if (override != null) {
-      // A user resize is an explicit width and remains exact even in fluid
-      // layouts; only schema widths act as flex bases.
+      // User widths take precedence over schema widths and remain exact.
       styles['width'] = width;
       styles['min-width'] = width;
       styles['max-width'] = width;
@@ -577,9 +584,9 @@ export class GridTableComponent implements OnInit, OnDestroy {
       // turning the column into a fixed-width column.
       const hasWidthClass = column.class && (column.class.includes('nft-w') || /\bnft-\d+/.test(column.class));
       if (!hasWidthClass) {
-        styles['flex'] = '1 1 0%';
+        styles['flex'] = '1 0 0px';
       }
-      if (!hasWidthClass) styles['min-width'] = column.minWidth ? `${column.minWidth}px` : (column.type === 'comment' ? '50px' : '100px');
+      if (!hasWidthClass) styles['min-width'] = `${column.minWidth ?? GRID_COLUMN_MIN_WIDTH}px`;
       if (column.maxWidth) styles['max-width'] = `${column.maxWidth}px`;
     }
 
@@ -610,7 +617,7 @@ export class GridTableComponent implements OnInit, OnDestroy {
       const parsed = parseInt(match[1], 10);
       if (Number.isFinite(parsed) && parsed > 0) return parsed;
     }
-    return 100;
+    return column.minWidth ?? GRID_COLUMN_MIN_WIDTH;
   }
 
   private measureStickyColumnWidths(root: HTMLElement, columnDefs: readonly string[]): void {

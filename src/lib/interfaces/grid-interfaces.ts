@@ -66,7 +66,7 @@ export interface IGridColumn {
   width?: string;
   /** Permite desabilitar o redimensionamento desta coluna. */
   resizable?: boolean;
-  /** Limites de redimensionamento em pixels (padrão: 80–1200). */
+  /** Limites de redimensionamento em pixels (padrão: 30–1200). */
   minWidth?: number;
   maxWidth?: number;
 

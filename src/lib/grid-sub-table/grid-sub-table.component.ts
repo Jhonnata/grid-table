@@ -87,6 +87,7 @@ import {resolveSelectDisplay as resolveSelectDisplayCached, resolveStatusBackgro
 import {isInlineEditor} from '../utils/grid-inline-editor';
 import {GridColumnResize} from '../column-resize/grid-column-resize.component';
 import {GridColumnSizing, GridColumnWidthChange} from '../column-resize/grid-column-sizing';
+import {configuredColumnWidth, GRID_COLUMN_MIN_WIDTH, gridTableMinWidth} from '../column-resize/grid-column-layout';
 import {IGridColumnResizePayload} from '../interfaces/grid-interfaces';
 import {gridCellValuesEqual, normalizeGridCellValue} from '../utils/grid-cell-value';
 import {isGridColumnEditable} from '../utils/grid-column-value';
@@ -374,15 +375,16 @@ export class GridSubTableComponent implements OnInit, OnDestroy {
     this.selectedRowsChange.emit((this.dataSource?.data ?? this.renderedRows()).filter(row => this.isSubRowSelected(row)));
   }
   hasCommentColumn = computed(() => this.renderColumns().some((column) => column.type === 'comment'));
-  /** Exact widths apply only when every visible sub-column declares one. */
+  /** Configured widths stay fixed; remaining columns fill the available space. */
   allColumnsHaveConfiguredWidths = computed(() => {
     const columns = this.renderColumns();
     return columns.length > 0 && columns.every(column => this.hasConfiguredWidth(column));
   });
+  readonly tableMinWidth = computed(() => gridTableMinWidth(this.renderColumns(), this.columnSizing.widths(), this.showConnector() ? 36 : 0));
   private hasConfiguredWidth(column: IGridColumn): boolean {
     return this.columnSizing.widths().has(column.columnDef)
       || !!column.width
-      || /\bnft-w\d+\b/.test(column.class ?? '');
+      || /\bnft-(?:w)?\d+\b/.test(column.class ?? '');
   }
   hasStickyColumns = computed(() => this.renderColumns().some((column) => !!column?.sticky));
   stickyMeta = computed(() => {
@@ -438,7 +440,7 @@ export class GridSubTableComponent implements OnInit, OnDestroy {
     const justify = this.resolveJustify(align, column, element);
     const alignItems = this.resolveValign(column.valign || 'middle');
     const override = this.columnSizing.widths().get(column.columnDef);
-    const width = override != null ? `${override}px` : column.width ?? (column.type === 'comment' ? '50px' : '');
+    const width = override != null ? `${override}px` : configuredColumnWidth(column) ?? '';
     const className = column.class ?? '';
     const stickyLeft = column.sticky ? (this.stickyMeta().offsets.get(column.columnDef) ?? '') : '';
 
@@ -450,12 +452,15 @@ export class GridSubTableComponent implements OnInit, OnDestroy {
     if (override != null) styles['--ngt-column-width'] = width;
     if (width) {
       styles['width'] = width;
-      styles['min-width'] = width;
+      styles['min-width'] = override != null ? width : column.minWidth ? `${column.minWidth}px` : width;
       styles['max-width'] = width;
       styles['flex'] = '0 0 auto';
     } else {
       const hasWidthClass = column.class && (column.class.includes('nft-w') || /\bnft-\d+/.test(column.class));
-      if (!hasWidthClass) styles['min-width'] = column.minWidth ? `${column.minWidth}px` : (column.type === 'comment' ? '50px' : '100px');
+      if (!hasWidthClass) {
+        styles['flex'] = '1 0 0px';
+        styles['min-width'] = `${column.minWidth ?? GRID_COLUMN_MIN_WIDTH}px`;
+      }
       if (column.maxWidth) styles['max-width'] = `${column.maxWidth}px`;
     }
 
@@ -496,7 +501,7 @@ export class GridSubTableComponent implements OnInit, OnDestroy {
       const parsed = parseInt(match[1], 10);
       if (Number.isFinite(parsed) && parsed > 0) return parsed;
     }
-    return 100;
+    return column.minWidth ?? GRID_COLUMN_MIN_WIDTH;
   }
 
   private measureStickyColumnWidths(root: HTMLElement, columnDefs: readonly string[]): void {

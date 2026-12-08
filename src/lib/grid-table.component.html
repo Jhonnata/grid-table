@@ -29,6 +29,7 @@
     <ng-content/>
   }
   <cdk-table #gridRoot class="ngt-table grid-table" [class]="gridClass()" [attr.data-ngt-column-layout]="allColumnsHaveConfiguredWidths() ? 'fixed' : 'fluid'" [dataSource]="dataSource"
+             [style.min-width]="tableMinWidth()"
              [trackBy]="trackByRow"
              [multiTemplateDataRows]="effectiveHasSubItems()" nySort
              role="grid"
