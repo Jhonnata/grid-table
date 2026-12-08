@@ -81,6 +81,7 @@ const {resolve} = require('node:path');
       await open(row);
       const removed = page.waitForResponse(response => response.request().method() === 'DELETE' && new URL(response.url()).pathname === `/gridComments/${commentId}`);
       await aside.locator('.grid-comment-editor__item').filter({hasText: 'Comentário durável E2E'}).getByRole('button').click();
+      await aside.getByRole('button', {name: 'Excluir', exact: true}).click();
       assert.ok((await removed).ok());
       await aside.locator('.grid-comment-editor__sync').waitFor({state: 'hidden'});
       await close();

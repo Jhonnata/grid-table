@@ -1,4 +1,4 @@
-import {IGridRow} from '../../../../grid-table/src/index';
+import {IGridRow} from '@algures/grid-table';
 
 export type PricingStatus = 'draft' | 'in-progress' | 'published';
 export interface Agreement {code: string; name: string; discount: number; basis: 'current' | 'previous'; active: boolean;}

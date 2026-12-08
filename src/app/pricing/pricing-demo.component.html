@@ -35,7 +35,7 @@
       @if (selectedCourses().size) {
         <div class="pcd-selection"><strong>{{ selectedCourses().size }} curso(s) selecionado(s)</strong><span>A seleção também limita a prévia e a exportação.</span><button type="button" class="pcd-button" (click)="selectTab('preview')">Conferir seleção</button><button type="button" class="pcd-button pcd-button--primary" (click)="publishSelected()" [disabled]="saving()">Publicar selecionados</button><button type="button" class="pcd-link" (click)="toggleAllCourses(false)">Limpar</button></div>
       }
-      <grid-table #coursesGrid data-demo="pricing" theme="unip" header-style="board" [row-accent]="true" [show-footer]="false"
+      <grid-table #coursesGrid data-demo="pricing" theme="brand" header-style="board" [row-accent]="true" [show-footer]="false"
                   [columns]="courseColumns" [sub-columns]="offerColumns" [data]="filteredCourses()"
                   (itemChanged)="onPricingItemChanged($event)"
                   [has-sub-items]="true" sub-item-field="offers" [per-page]="6" [per-page-sub-item]="10" [is-loading]="loading()">
@@ -91,7 +91,7 @@
         <label>Pagamento<select aria-label="Pagamento da prévia" [ngModel]="previewPlan()" (ngModelChange)="previewPlan.set($event)"><option value="">Todos</option><option value="standard">Padrão do currículo</option>@for (plan of state.process.plans; track plan.id) {<option [value]="plan.id">{{ plan.name }}</option>}</select></label>
       </div>
       <div class="pcd-preview-note">{{ selectedCourses().size ? 'Geração parcial: ' + selectedCourses().size + ' curso(s) selecionado(s).' : 'Geração para todos os cursos do processo.' }} <strong>{{ previewGrid()?.totalItems() ?? 0 | number }} registros</strong> · Pesquisa por curso ou currículo.</div>
-      <grid-table #pricingPreviewGrid data-demo="pricing-preview" theme="unip" appearance="clean" header-style="muted" [show-footer]="false" [columns]="previewColumns" [remote]="previewRemote()" [per-page]="20" [show-per-page]="true" [per-page-options]="[20, 50, 100]" />
+      <grid-table #pricingPreviewGrid data-demo="pricing-preview" theme="brand" appearance="clean" header-style="muted" [show-footer]="false" [columns]="previewColumns" [remote]="previewRemote()" [per-page]="20" [show-per-page]="true" [per-page-options]="[20, 50, 100]" />
     }
   }
 </section>
@@ -153,7 +153,7 @@
         <div class="pcd-unit-actions"><button type="button" class="pcd-button pcd-button--primary" (click)="saveLinks()" [disabled]="published() || saving() || !linksDirty() || dirty()">Salvar vínculos</button><label class="pcd-check"><input type="checkbox" [ngModel]="onlyExceptions()" (ngModelChange)="onlyExceptions.set($event)"> Somente exceções</label></div>
         <div class="pcd-unit-bulk"><button type="button" class="pcd-button" (click)="selectUnitPage()" [disabled]="published()">Selecionar página</button><span>{{ selectedUnits().size }} selecionada(s)</span><input type="number" min="0.01" step="0.01" placeholder="Geral anterior (R$)" aria-label="Valor personalizado das unidades" [ngModel]="overridePrice()" (ngModelChange)="overridePrice.set($event)" [disabled]="published()"><button type="button" class="pcd-button" (click)="applyUnitPrice()" [disabled]="published() || saving() || dirty() || linksDirty() || !selectedUnits().size || !overridePrice()">Aplicar exceção</button><button type="button" class="pcd-button" (click)="applyUnitPrice(true)" [disabled]="published() || saving() || dirty() || linksDirty() || !selectedUnits().size">Restaurar padrão</button></div>
         @if (dirty()) {<p class="pcd-help">Salve os valores pendentes para aplicar alterações de unidades.</p>}
-        <grid-table #unitsGrid data-demo="pricing-units" appearance="clean" theme="unip" header-style="muted" [show-footer]="false" [columns]="unitColumns" [remote]="unitsRemote()" [per-page]="15" [show-per-page]="true" [per-page-options]="[15, 30, 50]">
+        <grid-table #unitsGrid data-demo="pricing-units" appearance="clean" theme="brand" header-style="muted" [show-footer]="false" [columns]="unitColumns" [remote]="unitsRemote()" [per-page]="15" [show-per-page]="true" [per-page-options]="[15, 30, 50]">
           <nifty-grid-column column="pick"><ng-template let-unit><input type="checkbox" [attr.aria-label]="'Selecionar unidade ' + unit.code" [checked]="selectedUnits().has(unit.id)" (change)="toggleUnit(unit.id, $any($event.target).checked)" [disabled]="published()"></ng-template></nifty-grid-column>
           <nifty-grid-column column="unit"><ng-template let-unit><span class="pcd-code">{{ unit.code }}</span> <span class="pcd-ellipsis">{{ unit.name }}</span></ng-template></nifty-grid-column>
           <nifty-grid-column column="origin"><ng-template let-unit><span class="pcd-badge" [class.pcd-badge--custom]="unit.personalized">{{ unit.personalized ? 'Personalizado' : 'Padrão do currículo' }}</span></ng-template></nifty-grid-column>

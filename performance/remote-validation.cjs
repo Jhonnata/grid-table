@@ -28,7 +28,10 @@ const reports = [];
   const grid = page.locator('grid-table[data-demo="remote"]');
   const original = new Map();
   const restore = async () => {
-    for (const [path, body] of original) await page.request.patch(`${api}/${path}`, {data: body});
+    for (const [path, body] of original) {
+      const response = await page.request.put(`${api}/${path}`, {data: body});
+      assert.ok(response.ok(), `Restore ${path}: ${response.status()}`);
+    }
   };
   const remember = async path => {
     if (!original.has(path)) {
@@ -66,6 +69,28 @@ const reports = [];
     return Promise.all([response, action()]).then(([r]) => {assert.ok(r.ok()); return r;});
   };
   try {
+    // Keep the remote UI deterministic even when a developer's saved column
+    // preferences intentionally hide columns used by this validation.
+    await remember('courses/1');
+    await remember('classes/1-1');
+    await remember('gridPreferences/demo-user__courses');
+    for (const path of ['courses/1', 'classes/1-1']) {
+      if (original.get(path).modality !== 'Presencial') {
+        const response = await page.request.patch(`${api}/${path}`, {data: {modality: 'Presencial'}});
+        assert.ok(response.ok(), `Prepare ${path}: ${response.status()}`);
+      }
+    }
+    const preferences = original.get('gridPreferences/demo-user__courses');
+    const validationColumns = [
+      'comments', 'name', 'campus', 'owner', 'status', 'installment', 'duration',
+      'active', 'modality', 'shift', 'startDate', 'notes', 'total', 'actions',
+    ];
+    if (JSON.stringify(preferences.visibleColumns) !== JSON.stringify(validationColumns)) {
+      const response = await page.request.patch(`${api}/gridPreferences/demo-user__courses`, {
+        data: {visibleColumns: validationColumns},
+      });
+      assert.ok(response.ok(), `PATCH gridPreferences: ${response.status()}`);
+    }
     await step('REST: initial load and lazy children', async () => {
       const start = performance.now();
       await page.goto(demoUrl, {waitUntil: 'domcontentloaded'});
@@ -75,9 +100,6 @@ const reports = [];
       assert.equal(requests.filter(r => new URL(r.url).pathname === '/classes').length, 0);
       reports.push({initialInteractiveMs: Math.round(performance.now() - start), domRows: count, domCells: await grid.locator(`${mainRows} > cdk-cell`).count()});
     });
-    await remember('courses/1');
-    await remember('classes/1-1');
-    await remember('gridPreferences/demo-user__courses');
     const row = grid.locator(`${mainRows}[data-row-id="1"]`);
     await step('Remote-only subtable: load, selection and paging', async () => {
       await loadRequest('classes', () => row.locator('.nifty-flex-collapse').click());
@@ -134,7 +156,12 @@ const reports = [];
       });
       await step(`${target}: date and multiline text`, async () => {
         await cell('startDate').dblclick();
-        await waitPatch(path, 'startDate', () => page.getByRole('button', {name: '20/02/2026', exact: true}).click(), '20/02/2026');
+        const dateEditor = page.locator('.grid-date-editor-modal');
+        await dateEditor.waitFor();
+        const dateButton = dateEditor.locator('.dp-day:not(.dis):not(.ot):not([aria-pressed="true"])').first();
+        const selectedDate = await dateButton.getAttribute('aria-label');
+        assert.ok(selectedDate, 'calendar should expose an available date');
+        await waitPatch(path, 'startDate', () => dateButton.click(), selectedDate);
         await cell('notes').dblclick();
         const editor = page.locator('.grid-edit-cell-content-container').filter({has: page.locator('textarea')});
         await editor.locator('textarea').fill('Linha um\nLinha dois');
@@ -225,8 +252,13 @@ const reports = [];
           await grid.locator(':scope > .ngt-pagination .pagination-page.active a').filter({hasText: /^\s*1\s*$/}).waitFor();
           await grid.locator(`${mainRows}[data-row-id="1"]`).waitFor();
         }
-        await grid.locator(`${mainRows} grid-comment-cell`).first().waitFor();
-        await grid.locator(`${mainRows} .cdk-column-notes`).first().waitFor();
+        if (mode === 'Schema remoto' || mode === 'Bootstrap') {
+          await grid.locator(`${mainRows} .cdk-column-name`).first().waitFor();
+          await grid.locator(`${mainRows} .cdk-column-status`).first().waitFor();
+        } else {
+          await grid.locator(`${mainRows} grid-comment-cell`).first().waitFor();
+          await grid.locator(`${mainRows} .cdk-column-notes`).first().waitFor();
+        }
         assert.equal(await grid.locator('.ngt-load-error').count(), 0);
       }
     });

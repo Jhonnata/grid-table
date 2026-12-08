@@ -1,7 +1,7 @@
 import {HttpInterceptorFn, HttpResponse} from '@angular/common/http';
 import {of} from 'rxjs';
 import {delay} from 'rxjs/operators';
-import {IStatus} from '../../../grid-table/src/index';
+import {IStatus} from '@algures/grid-table';
 
 export interface DemoPerson {
   id: string;

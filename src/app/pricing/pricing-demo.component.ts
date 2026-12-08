@@ -5,7 +5,7 @@ import {afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRe
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {FormsModule} from '@angular/forms';
 import {catchError, debounceTime, firstValueFrom, of, Subject, switchMap} from 'rxjs';
-import {GridRemoteConfig, GridTableComponent, IGridColumn, IGridItemChangePayload, IGridRow, NGridColumn, NSubgridColumn} from '../../../../grid-table/src/index';
+import {GridRemoteConfig, GridTableComponent, IGridColumn, IGridItemChangePayload, IGridRow, NGridColumn, NSubgridColumn} from '@algures/grid-table';
 import {PricingApi} from './pricing-api.service';
 import {Agreement, FinancingPlan, PricingBootstrap, PricingCell, PricingCourse, PricingEvent, PricingMatrix, PricingOffer, PricingProcess, PricingStatus, PricingUnit} from './pricing.types';
 

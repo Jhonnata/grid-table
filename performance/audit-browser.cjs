@@ -22,6 +22,15 @@ const {resolve} = require('node:path');
     const request = route.request();
     const path = new URL(request.url()).pathname;
     if (request.method() !== 'GET') return route.fulfill({status: 200, json: {...request.postDataJSON(), id: 'audit-local'}});
+    if (path === '/gridPreferences/demo-user__courses') {
+      const response = await route.fetch();
+      const preferences = await response.json();
+      preferences.visibleColumns = [
+        'comments', 'name', 'campus', 'owner', 'status', 'installment', 'duration',
+        'active', 'modality', 'shift', 'startDate', 'notes', 'total', 'actions',
+      ];
+      return route.fulfill({response, json: preferences});
+    }
     if (path === '/gridActivities') return route.fulfill({json: Array.from({length: activityCount}, (_, index) => ({id: `audit-${index}`, rowId: '1', tableKey: 'courses', parentRowId: '', author: 'Auditoria', type: 'update', text: `${payload} Atividade ${index}`, detail: 'Antes → Depois', createdAt: new Date(1700000000000 + index * 1000).toISOString()}))});
     if (path === '/gridComments') return route.fulfill({json: [{id: 'audit-comment', rowId: '1', tableKey: 'courses', parentRowId: '', author: payload, text: payload, createdAt: '2026-01-01T00:00:00Z'}]});
     if (path === '/courses') {

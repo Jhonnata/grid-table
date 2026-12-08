@@ -1,7 +1,7 @@
 {
-  "extends": "../tsconfig.base.json",
+  "extends": "./tsconfig.json",
   "compilerOptions": {
-    "outDir": "../dist/out-tsc/grid-table-demo",
+    "outDir": "./dist/out-tsc/app",
     "types": []
   },
   "files": [

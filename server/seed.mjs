@@ -13,6 +13,35 @@ if (process.argv.includes('--if-missing')) {
       if (existing[key] == null) {existing[key] = value; changed = true;}
       else if (!Array.isArray(existing[key])) throw new Error(`Coleção inválida: ${key}`);
     }
+    // Older db.json files predate remote child rows. Add only the missing
+    // collection; never replace existing class data in a developer's database.
+    if (existing.classes == null) {
+      if (!Array.isArray(existing.courses)) throw new Error('Coleção inválida: courses');
+      existing.classes = existing.courses.slice(0, 100).flatMap(course =>
+        Array.from({length: 25}, (_, index) => ({
+          ...course,
+          id: `${course.id}-${index + 1}`,
+          courseId: course.id,
+          name: `Turma ${String(index + 1).padStart(2, '0')} · ${course.name}`,
+          comments: [],
+        })),
+      );
+      changed = true;
+    } else if (!Array.isArray(existing.classes)) {
+      throw new Error('Coleção inválida: classes');
+    }
+    if (existing.modalities == null) {
+      existing.modalities = ['Presencial', 'Hibrido', 'Digital-EAD'].map(id => ({id, name: id}));
+      changed = true;
+    } else if (!Array.isArray(existing.modalities)) {
+      throw new Error('Coleção inválida: modalities');
+    }
+    if (existing.shifts == null) {
+      existing.shifts = ['Matutino', 'Noturno'].map(id => ({id, name: id}));
+      changed = true;
+    } else if (!Array.isArray(existing.shifts)) {
+      throw new Error('Coleção inválida: shifts');
+    }
     for (const course of existing.pricingCourses) {
       if (!course.revision) {course.revision = 1; changed = true;}
       if (!course.status) {
