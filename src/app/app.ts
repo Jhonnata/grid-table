@@ -14,6 +14,7 @@ import {
     GridQuery,
     GridRestDataAdapter,
     GridTableComponent,
+    GridTableAppearance,
     GridTheme,
     IGridColumn,
     IGridContextMenu,
@@ -43,7 +44,8 @@ interface EditLogEntry {
     value: string;
 }
 
-type DemoTableStyle = 'grid' | 'board' | 'clean' | 'striped' | 'compact' | 'comfortable';
+type DemoTableStyle = 'grid' | 'board' | 'clean' | 'striped' | 'compact' | 'comfortable'
+    | 'static-basic' | 'static-striped' | 'static-hover' | 'static-small' | 'static-borderless' | 'static-bordered';
 type DemoDataMode = 'local' | 'rest' | 'custom' | 'definition' | 'bootstrap';
 
 const TURMA_STATUS_VALUES = ['ATIVA', 'EM_REVISAO', 'CONFIRMADA', 'CANCELADA'] as const;
@@ -149,6 +151,19 @@ function buildLargeTurmasList(courseId: string, courseCode: string, count = 100)
 
                 <div class="content__boxed">
                     <div class="content__wrap">
+                        <nav class="demo-table-header" aria-label="Tipo da tabela">
+                            <span class="demo-table-header__label">Tipo da tabela</span>
+                            <div class="demo-table-header__options" role="group" aria-label="Tipo da tabela principal">
+                                @for (option of tableStyleOptions; track option.value) {
+                                    <button type="button" [class.is-active]="demoTableStyle() === option.value"
+                                            [attr.aria-pressed]="demoTableStyle() === option.value"
+                                            [attr.title]="option.description"
+                                            (click)="demoTableStyle.set(option.value)">{{ option.label }}</button>
+                                }
+                            </div>
+                            <code class="demo-table-header__code">appearance="{{ demoAppearance() }}"</code>
+                        </nav>
+
                         <section class="card demo-guide mb-3" aria-labelledby="editing-guide-title">
                             <div class="demo-guide__header">
                                 <div>
@@ -424,6 +439,40 @@ function buildLargeTurmasList(courseId: string, courseCode: string, count = 100)
                             </div>
                         </div>
 
+                        <div class="card mb-3 appearance-tabs">
+                            <div class="card-body">
+                                <h2 class="h5">Tipos de tabela</h2>
+                                <p class="text-muted small">Todas as variantes de <code>appearance</code> com os mesmos
+                                    dados. Use as setas do teclado para trocar de aba.</p>
+                                <div class="appearance-tabs__list" role="tablist" aria-label="Tipos de tabela"
+                                     (keydown)="onAppearanceTabKeydown($event)">
+                                    @for (tab of appearanceTabs; track tab.value) {
+                                        <button type="button" role="tab" [attr.data-tab]="tab.value"
+                                                [id]="'appearance-tab-' + tab.value"
+                                                [attr.aria-selected]="activeAppearanceTab() === tab.value"
+                                                [attr.aria-controls]="'appearance-panel'"
+                                                [attr.tabindex]="activeAppearanceTab() === tab.value ? 0 : -1"
+                                                [class.is-active]="activeAppearanceTab() === tab.value"
+                                                (click)="activeAppearanceTab.set(tab.value)">{{ tab.label }}</button>
+                                    }
+                                </div>
+                                <div class="appearance-tabs__panel" id="appearance-panel" role="tabpanel"
+                                     [attr.aria-labelledby]="'appearance-tab-' + activeAppearanceTab()">
+                                    <p class="appearance-tabs__description">
+                                        <code>&lt;grid-table appearance="{{ activeAppearanceTab() }}"&gt;</code>
+                                        {{ activeAppearanceTabInfo().description }}
+                                    </p>
+                                    @for (tab of [activeAppearanceTab()]; track tab) {
+                                        <grid-table [attr.data-demo]="'appearance-' + tab"
+                                                    [appearance]="tab" [theme]="demoTheme()" [show-footer]="false"
+                                                    [columns]="appearanceTabColumns" [data]="appearanceTabRows()"
+                                                    [per-page]="10"
+                                                    (itemChanged)="onAppearanceTabChanged($event)"/>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+
                         <div class="card mb-3 data-source-demo">
                             <div class="card-body">
                                 <div class="data-source-demo__header">
@@ -585,6 +634,102 @@ function buildLargeTurmasList(courseId: string, courseCode: string, count = 100)
         </div>
     `,
     styles: [`
+        .demo-table-header {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px 12px;
+            margin-bottom: 16px;
+            padding: 10px 14px;
+            border: 1px solid #d0d4e4;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, .96);
+            box-shadow: 0 2px 8px rgba(11, 20, 30, .08);
+            backdrop-filter: blur(6px);
+        }
+
+        .demo-table-header__label {
+            color: #454d60;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .demo-table-header__options {
+            display: flex;
+            flex: 1;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+
+        .demo-table-header__options button,
+        .appearance-tabs__list button {
+            padding: 4px 10px;
+            border: 1px solid #dce1ea;
+            border-radius: 999px;
+            background: #fff;
+            color: #596173;
+            font: inherit;
+            font-size: 11px;
+            cursor: pointer;
+        }
+
+        .demo-table-header__options button:hover,
+        .appearance-tabs__list button:hover {
+            border-color: #aeb8c7;
+        }
+
+        .demo-table-header__options button.is-active {
+            border-color: #003d82;
+            background: #003d82;
+            color: #fff;
+        }
+
+        .demo-table-header__code {
+            color: #596173;
+            font-size: 11px;
+        }
+
+        .appearance-tabs h2 {
+            margin: 0 0 3px;
+            font-size: 16px;
+        }
+
+        .appearance-tabs__list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2px;
+            margin: 12px 0 0;
+            border-bottom: 1px solid #dce1ea;
+        }
+
+        .appearance-tabs__list button {
+            margin-bottom: -1px;
+            border-color: transparent;
+            border-radius: 6px 6px 0 0;
+            background: transparent;
+            font-size: 12px;
+        }
+
+        .appearance-tabs__list button.is-active {
+            border-color: #dce1ea #dce1ea #fff;
+            background: #fff;
+            color: #003d82;
+            font-weight: 600;
+        }
+
+        .appearance-tabs__panel {
+            padding-top: 12px;
+        }
+
+        .appearance-tabs__description {
+            margin: 0 0 10px;
+            color: #596173;
+            font-size: 12px;
+        }
+
         .clean-status {
             display: inline-flex;
             padding: 3px 8px;
@@ -1227,12 +1372,16 @@ export class App {
     }[this.dataMode()]));
     readonly demoTheme = signal<GridTheme>('gray');
     readonly demoTableStyle = signal<DemoTableStyle>('board');
-    readonly demoAppearance = computed<'grid' | 'clean'>(() => ['clean', 'striped', 'compact', 'comfortable'].includes(this.demoTableStyle()) ? 'clean' : 'grid');
+    readonly demoAppearance = computed<GridTableAppearance>(() => {
+        const style = this.demoTableStyle();
+        if (style.startsWith('static-')) return style.slice('static-'.length) as GridTableAppearance;
+        return ['clean', 'striped', 'compact', 'comfortable'].includes(style) ? 'clean' : 'grid';
+    });
     readonly demoHeaderStyle = computed<'default' | 'muted' | 'board'>(() => {
         const style = this.demoTableStyle();
         return ['clean', 'striped', 'compact', 'comfortable'].includes(style) ? 'muted' : style === 'board' ? 'board' : 'default';
     });
-    readonly demoRowAccent = computed(() => this.demoAppearance() !== 'clean');
+    readonly demoRowAccent = computed(() => this.demoAppearance() === 'grid');
     readonly demoDensity = computed<'compact' | 'default' | 'comfortable'>(() => {
         const style = this.demoTableStyle();
         return style === 'compact' ? 'compact' : style === 'comfortable' ? 'comfortable' : 'default';
@@ -1259,7 +1408,54 @@ export class App {
         {value: 'striped', label: 'Listrada', description: 'Leitura de muitas linhas'},
         {value: 'compact', label: 'Compacta', description: 'Mais dados na tela'},
         {value: 'comfortable', label: 'Confortável', description: 'Mais espaço por linha'},
+        {value: 'static-basic', label: 'Básica', description: 'Divisórias horizontais'},
+        {value: 'static-striped', label: 'Zebrada', description: 'Linhas alternadas (Nifty)'},
+        {value: 'static-hover', label: 'Hover', description: 'Destaque ao passar o mouse'},
+        {value: 'static-small', label: 'Pequena', description: 'Compacta (Nifty)'},
+        {value: 'static-borderless', label: 'Sem bordas', description: 'Sem divisórias'},
+        {value: 'static-bordered', label: 'Bordas completas', description: 'Bordas em todas as células'},
     ];
+    readonly appearanceTabs: ReadonlyArray<{ value: GridTableAppearance; label: string; description: string }> = [
+        {value: 'grid', label: 'Grid', description: 'Padrão: bordas completas, faixa lateral colorida e hover.'},
+        {value: 'clean', label: 'Clean', description: 'Sem faixa lateral e sem divisórias verticais; cabeçalho suave.'},
+        {value: 'basic', label: 'Basic', description: 'Tabela estática do Nifty com divisórias horizontais.'},
+        {value: 'striped', label: 'Striped', description: 'Linhas alternadas; ativa striped-rows automaticamente.'},
+        {value: 'hover', label: 'Hover', description: 'Destaca a linha sob o cursor.'},
+        {value: 'small', label: 'Small', description: 'Densidade compacta por padrão.'},
+        {value: 'borderless', label: 'Borderless', description: 'Sem bordas nem divisórias.'},
+        {value: 'bordered', label: 'Bordered', description: 'Bordas em todas as células.'},
+    ];
+    readonly activeAppearanceTab = signal<GridTableAppearance>('grid');
+    readonly activeAppearanceTabInfo = computed(() => this.appearanceTabs.find(tab => tab.value === this.activeAppearanceTab())!);
+    readonly appearanceTabColumns: IGridColumn[] = [
+        {columnDef: 'curso', field: 'nome', text: 'Curso', type: 'text', width: '40%', editable: true, options: {inline: true}},
+        {columnDef: 'campus', field: 'campus', text: 'Campus', type: 'text', width: '25%'},
+        {columnDef: 'situacao', field: 'situacao', text: 'Situação', type: 'text', width: '20%'},
+        {columnDef: 'alunos', field: 'alunos', text: 'Alunos', type: 'text', width: '15%', align: 'right'},
+    ];
+    readonly appearanceTabRows = signal<IGridRow[]>([
+        {id: 'tab-1', nome: 'Análise e Desenvolvimento de Sistemas', campus: 'Chácara Santo Antônio', situacao: 'Ativo', alunos: '1.284'},
+        {id: 'tab-2', nome: 'Engenharia Civil', campus: 'Paraíso', situacao: 'Em revisão', alunos: '876'},
+        {id: 'tab-3', nome: 'Pedagogia', campus: 'Alphaville', situacao: 'Suspenso', alunos: '312'},
+        {id: 'tab-4', nome: 'Direito', campus: 'Tatuapé', situacao: 'Ativo', alunos: '1.032'},
+        {id: 'tab-5', nome: 'Administração', campus: 'Chácara Santo Antônio', situacao: 'Planejado', alunos: '654'},
+        {id: 'tab-6', nome: 'Ciência da Computação', campus: 'Paraíso', situacao: 'Ativo', alunos: '921'},
+    ]);
+
+    onAppearanceTabChanged(change: IGridItemChangePayload): void {
+        this.appearanceTabRows.update(rows => rows.map(row => row.id === change.element.id ? {...row, [change.column.field]: change.newValue} : row));
+    }
+
+    onAppearanceTabKeydown(event: KeyboardEvent): void {
+        const tabs = this.appearanceTabs.map(tab => tab.value);
+        const index = tabs.indexOf(this.activeAppearanceTab());
+        const next = event.key === 'ArrowRight' ? index + 1 : event.key === 'ArrowLeft' ? index - 1 : event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : -2;
+        if (next === -2) return;
+        event.preventDefault();
+        const target = tabs[(next + tabs.length) % tabs.length];
+        this.activeAppearanceTab.set(target);
+        (event.currentTarget as HTMLElement).querySelector<HTMLElement>(`[data-tab="${target}"]`)?.focus();
+    }
     readonly editorTypeDocs = [
         {
             type: 'text',
