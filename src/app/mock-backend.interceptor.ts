@@ -2,6 +2,7 @@ import {HttpInterceptorFn, HttpResponse} from '@angular/common/http';
 import {of} from 'rxjs';
 import {delay} from 'rxjs/operators';
 import {IStatus} from '@algures/grid-table';
+import {jsonServerEnabled} from './demo-api';
 
 export interface DemoPerson {
   id: string;
@@ -131,7 +132,7 @@ export const mockBackendInterceptor: HttpInterceptorFn = (req, next) => {
   // Comment/history examples always use the real API, including grids with local rows.
   if (/\/(gridComments|gridActivities)(\/|$)/.test(new URL(url, location.origin).pathname)) return next(req);
 
-  if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('api') === 'json-server'
+  if (jsonServerEnabled
     && /^\/(courses|classes|users|modalities|shifts|statusLists|gridDefinitions|gridPreferences|gridBootstrap)(\/|$)/.test(new URL(url, location.origin).pathname)) {
     return next(req);
   }

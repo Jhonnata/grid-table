@@ -1,4 +1,4 @@
-import {randomUUID} from 'node:crypto';
+const randomUUID = () => globalThis.crypto.randomUUID();
 import {STATUS, STATUS_LABEL, availablePlans, baseValues, impliedRate, linkedUnitIds, matrix, money, previewBlocks, previewPage, previewRows, publicationSnapshot, pricingContext, LY_COLUMNS} from './pricing-domain.mjs';
 
 class ApiError extends Error { constructor(status, message) { super(message); this.status = status; } }
@@ -87,9 +87,9 @@ export function createPricingHandler(database) {
   };
   const json = (res, status, body) => {res.writeHead(status, {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store'}); res.end(JSON.stringify(body));};
   const bodyOf = async req => {
-    let size = 0; const chunks = [];
-    for await (const chunk of req) {size += chunk.length; if (size > 256000) throw new ApiError(413, 'A requisição excede o tamanho permitido.'); chunks.push(chunk);}
-    try {const body = JSON.parse(Buffer.concat(chunks).toString() || '{}'); if (!record(body)) fail('Informe um objeto JSON.'); return body;} catch (error) {if (error instanceof ApiError) throw error; throw new ApiError(400, 'JSON inválido.');}
+    let size = 0; let raw = ''; const decoder = new TextDecoder();
+    for await (const chunk of req) {size += chunk.length; if (size > 256000) throw new ApiError(413, 'A requisição excede o tamanho permitido.'); raw += typeof chunk === 'string' ? chunk : decoder.decode(chunk, {stream: true});}
+    try {const body = JSON.parse(raw + decoder.decode() || '{}'); if (!record(body)) fail('Informe um objeto JSON.'); return body;} catch (error) {if (error instanceof ApiError) throw error; throw new ApiError(400, 'JSON inválido.');}
   };
 
   return async function handle(req, res) {

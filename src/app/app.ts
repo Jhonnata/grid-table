@@ -3,6 +3,7 @@ import {HttpClient} from '@angular/common/http';
 import {Component, computed, inject, signal, viewChild} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {MatTooltip} from '@angular/material/tooltip';
+import {jsonServerEnabled} from './demo-api';
 import {PricingDemoComponent} from './pricing/pricing-demo.component';
 import {
     GridPersistConfig,
@@ -991,7 +992,7 @@ export class App {
         return {_where: JSON.stringify(Object.fromEntries(Object.entries(scope).map(([key, value]) => [key, {eq: value}])))};
     }
 
-    readonly jsonServerEnabled = typeof location !== 'undefined' && new URLSearchParams(location.search).get('api') === 'json-server';
+    readonly jsonServerEnabled = jsonServerEnabled;
     readonly jsonServerRemote: GridRemoteConfig = {
         endpoint: 'http://localhost:3000/courses',
         dialect: 'json-server-v1',

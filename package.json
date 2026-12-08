@@ -16,7 +16,9 @@
     "test:audit": "node performance/audit-browser.cjs",
     "test:api": "node server/verify-api.mjs",
     "test:pricing": "node --test server/pricing-domain.spec.mjs server/pricing-api.spec.mjs server/pricing-course-status.spec.mjs && node performance/pricing-validation.mjs",
-    "dev": "concurrently -k -n api,app -c blue,green \"npm:api\" \"npm:start\""
+    "dev": "concurrently -k -n api,app -c blue,green \"npm:api\" \"npm:start\"",
+    "build:pages": "ng build -c pages",
+    "start:pages": "ng serve -c pages"
   },
   "dependencies": {
     "@algures/components": "^0.2.3",

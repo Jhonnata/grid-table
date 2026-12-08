@@ -35,6 +35,20 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
+            },
+            "pages": {
+              "optimization": true,
+              "outputHashing": "all",
+              "baseHref": "/grid-table/",
+              "fileReplacements": [
+                {"replace": "src/environments/environment.ts", "with": "src/environments/environment.pages.ts"}
+              ],
+              "assets": [
+                {"glob": "db.json", "input": "server", "output": "api"}
+              ],
+              "budgets": [
+                {"type": "initial", "maximumWarning": "5mb", "maximumError": "10mb"}
+              ]
             }
           },
           "defaultConfiguration": "development"
@@ -44,7 +58,8 @@
           "options": {"port": 4200},
           "configurations": {
             "production": {"buildTarget": "grid-table-demo:build:production"},
-            "development": {"buildTarget": "grid-table-demo:build:development"}
+            "development": {"buildTarget": "grid-table-demo:build:development"},
+            "pages": {"buildTarget": "grid-table-demo:build:pages"}
           },
           "defaultConfiguration": "development"
         }
