@@ -3,7 +3,7 @@ import {Observable} from 'rxjs';
 import {IGridColumn, IGridRow} from '../interfaces/grid-interfaces';
 
 export type GridRemoteOperation = 'load' | 'create' | 'update' | 'delete';
-export type GridTableAppearance = 'grid' | 'clean' | 'basic' | 'striped' | 'hover' | 'small' | 'borderless' | 'bordered';
+export type GridTableAppearance = 'grid' | 'clean' | 'basic' | 'striped' | 'hover' | 'small' | 'borderless' | 'bordered' | 'soft';
 export type GridRemoteHeaders = Record<string, string | string[]> | HttpHeaders;
 
 export interface GridQuery {

@@ -734,9 +734,26 @@ describe('GridTable editing integration', () => {
     expect(name.style.flex).toBe('0 0 auto');
   });
 
+  it('has no resize handles unless resizable-columns is enabled', async () => {
+    const fixture = await create();
+    expect(fixture.nativeElement.querySelector('.ngt-column-resize-handle')).toBeNull();
+  });
+
+  it('marks the soft appearance as a static table with hover rows', async () => {
+    const fixture = await create();
+    fixture.componentRef.setInput('appearance', 'soft');
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.getAttribute('data-ngt-appearance')).toBe('soft');
+    expect(root.getAttribute('data-ngt-static-table')).toBe('true');
+    expect(root.getAttribute('data-ngt-hover')).toBe('true');
+  });
+
   it('resizes header and body together without mutating the column definitions or sorting', async () => {
     const fixture = await create();
     const grid = fixture.componentInstance;
+    fixture.componentRef.setInput('resizable-columns', true);
+    await fixture.whenStable();
     const resized: any[] = [];
     grid.columnResized.subscribe(event => resized.push(event));
     const handle = fixture.nativeElement.querySelector('[data-column-def="name"] .ngt-column-resize-handle');

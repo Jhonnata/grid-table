@@ -224,7 +224,7 @@ export class GridSubTableComponent implements OnInit, OnDestroy {
   columns = input.required<IGridColumn[]>();
   catalogs = input<Record<string, GridCatalogSource>>({});
   showConnector = input(true, {transform: booleanAttribute, alias: 'show-connector'});
-  resizableColumns = input(true, {transform: booleanAttribute, alias: 'resizable-columns'});
+  resizableColumns = input(false, {transform: booleanAttribute, alias: 'resizable-columns'});
   showSearch = input(true, {transform: booleanAttribute, alias: 'show-search'});
   showReload = input(true, {transform: booleanAttribute, alias: 'show-reload'});
   readonly columnSizing = new GridColumnSizing();

@@ -321,7 +321,8 @@ export class GridTableComponent implements OnInit, OnDestroy {
   stripedRows = input(false, {transform: booleanAttribute, alias: 'striped-rows'});
   hoverRows = input<boolean | null, unknown>(null, {alias: 'hover-rows', transform: value => value == null ? null : booleanAttribute(value)});
   subtableConnectors = input(true, {transform: booleanAttribute, alias: 'subtable-connectors'});
-  resizableColumns = input(true, {transform: booleanAttribute, alias: 'resizable-columns'});
+  /** Redimensionar colunas arrastando o header; desativado por padrão. */
+  resizableColumns = input(false, {transform: booleanAttribute, alias: 'resizable-columns'});
   showSearch = input(true, {transform: booleanAttribute, alias: 'show-search'});
   showReload = input(true, {transform: booleanAttribute, alias: 'show-reload'});
   showSubSearch = input(true, {transform: booleanAttribute, alias: 'show-sub-search'});
@@ -538,7 +539,7 @@ export class GridTableComponent implements OnInit, OnDestroy {
   readonly effectiveDensity = computed<'compact' | 'default' | 'comfortable'>(() => this.settingsOverrides().density ?? this.remotePreferences()?.density ?? this.remoteSettings()?.density ?? (this.effectiveAppearance() === 'small' && this.density() === 'default' ? 'compact' : this.density()));
   readonly effectiveHeaderStyle = computed<'default' | 'muted' | 'board'>(() => this.settingsOverrides().headerStyle ?? this.remoteSettings()?.headerStyle ?? this.headerStyle());
   readonly effectiveStripedRows = computed(() => this.settingsOverrides().stripedRows ?? this.remoteSettings()?.stripedRows ?? (this.stripedRows() || this.effectiveAppearance() === 'striped'));
-  readonly effectiveHoverRows = computed(() => this.settingsOverrides().hoverRows ?? this.remoteSettings()?.hoverRows ?? this.hoverRows() ?? (!this.isStaticTableAppearance() || this.effectiveAppearance() === 'hover'));
+  readonly effectiveHoverRows = computed(() => this.settingsOverrides().hoverRows ?? this.remoteSettings()?.hoverRows ?? this.hoverRows() ?? (!this.isStaticTableAppearance() || ['hover', 'soft'].includes(this.effectiveAppearance())));
   readonly effectiveSubtableConnectors = computed(() => this.settingsOverrides().subtableConnectors ?? this.remoteSettings()?.subtableConnectors ?? this.subtableConnectors());
   readonly effectiveSubItemField = computed(() => this.remoteDefinition()?.subtable?.field ?? this.subItemField());
   readonly effectiveHasSubItems = computed(() => this.hasSubItems() || !!this.remoteDefinition()?.subtable);

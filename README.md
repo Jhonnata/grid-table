@@ -69,6 +69,7 @@ Os aspectos podem ser combinados livremente:
 | Tabela compacta | `appearance="small"` |
 | Sem bordas | `appearance="borderless"` |
 | Bordas em todas as células | `appearance="bordered"` |
+| Painel suave (cabeçalho claro em caixa alta, só divisórias horizontais) | `appearance="soft"` |
 
 As variantes `basic`, `striped`, `hover`, `small`, `borderless` e `bordered` seguem os estilos das [tabelas estáticas do Nifty](https://preview.themeon.net/nifty/tables/static-tables/). Elas usam cabeçalhos neutros e removem a faixa lateral. Também se aplicam às subtabelas. `small` usa a densidade compacta por padrão; `striped` ativa as linhas alternadas. `[hover-rows]="true|false"` controla o destaque ao passar o mouse: ele fica ativo por padrão em `grid`, `clean` e `hover`. As demais variantes só o ativam quando solicitado. As opções `theme`, `density`, `header-style` e `striped-rows` continuam combináveis.
 
@@ -123,7 +124,7 @@ const columns: IGridColumn[] = [
 ];
 ```
 
-Ativo por padrão; `[resizable-columns]="false"` desativa em toda a tabela, incluindo subtabelas. O evento `(columnResized)` emite `{column, width, parentRow?}` ao finalizar. As larguras são locais à instância; para persistir preferências entre recriações, trate o evento no app. Subtabelas têm larguras independentes e identificam a linha pai nesse evento.
+Desativado por padrão; `[resizable-columns]="true"` ativa em toda a tabela, incluindo subtabelas. O evento `(columnResized)` emite `{column, width, parentRow?}` ao finalizar. As larguras são locais à instância; para persistir preferências entre recriações, trate o evento no app. Subtabelas têm larguras independentes e identificam a linha pai nesse evento.
 
 A tabela ocupa 100% do container. Colunas sem `width` dividem o espaço restante, com mínimo padrão de **30px**; `minWidth` permite reservar mais espaço. Colunas com `width`, classes de largura ou largura salva pelo redimensionamento mantêm seu tamanho. Cabeçalho, dados e footer usam a mesma largura total; se a soma dos mínimos ultrapassar o container, aparece rolagem horizontal. `maxWidth` limita o crescimento das colunas flexíveis, podendo deixar espaço livre quando todas alcançam seus limites. Se todas as colunas têm largura fixa, seus tamanhos são preservados. O redimensionamento por mouse ou teclado também permite reduzir a coluna até 30px, respeitando um `minWidth` maior quando definido.
 
