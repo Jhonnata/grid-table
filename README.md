@@ -53,6 +53,8 @@ A demo inclui a seção **Configuração de cursos e valores**, acessível pelo 
 
 Para manter a densidade original, removendo apenas a faixa, use `[row-accent]="false"`. `header-style="muted"` também funciona sem mudar a aparência. O padrão permanece `appearance="grid"`, com faixa lateral.
 
+Linhas alteradas pela tabela ganham um ponto e um destaque na borda. Para desligar, use `[show-edited-indicator]="false"` (vale também para a sub-table); o atributo `data-edited="true"` continua na linha.
+
 A cor padrão é **cinza** (`theme="gray"`). O input `theme` altera a faixa lateral, foco, seleção e demais destaques sem mudar os dados ou o tipo da tabela. Opções disponíveis: `gray`, `gray-medium`, `brand`, `primary`, `success`, `mint`, `teal`, `purple`, `orange`, `warning`, `danger`, `navy-blue`, `dark-blue`, `slate-blue`, `steel-blue` e `default` (alias de cinza). O tema `brand` usa os tokens opcionais `--ngt-brand-primary` e `--ngt-brand-primary-subtle`.
 
 Os aspectos podem ser combinados livremente:

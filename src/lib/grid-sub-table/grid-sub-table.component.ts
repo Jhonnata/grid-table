@@ -241,6 +241,8 @@ export class GridSubTableComponent implements OnInit, OnDestroy {
   commentsAppendTo = input<string | HTMLElement | ElementRef<HTMLElement> | null>('body', {alias: 'comments-append-to'});
   perPage = input(5, {transform: numberAttribute, alias: 'per-page'});
   showPerPage = input(false, {transform: booleanAttribute, alias: 'show-per-page'});
+  /** Ponto e destaque das linhas alteradas na tabela. `data-edited="true"` continua na linha. */
+  showEditedIndicator = input(true, {transform: booleanAttribute, alias: 'show-edited-indicator'});
   perPageOptionsInput = input<(number | string)[]>([10, 20, 30, 50, 100], {alias: 'per-page-options'});
   params = input<Record<string, any> | (() => Record<string, any>) | null>(null);
   reloadDebounceMs = input(50, {transform: numberAttribute, alias: 'reload-debounce-ms'});

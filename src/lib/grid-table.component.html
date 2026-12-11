@@ -24,7 +24,7 @@
     <button type="button" class="ngt-btn ngt-btn--sm" (click)="reload()">Tentar novamente</button>
   </div>
 }
-<div cdkScrollable #gridTable class="ngt-scroll">
+<div cdkScrollable #gridTable class="ngt-scroll" [class.ngt-loading]="isLoading()">
   @if (_isServer) {
     <ng-content/>
   }
@@ -128,7 +128,7 @@
                     [class.ngt-cell-editable]="canEditColumn(column)"
                     (mousedown)="enableCellNavigation() && onCellMouseDown($event, element, rowIndex, colIndex)"
                     (dblclick)="enableCellNavigation() && onCellDblClick($event, element, column, rowIndex, colIndex)">
-            @if (colIndex === 0 && isRowEdited(element)) {
+            @if (showEditedIndicator() && colIndex === 0 && isRowEdited(element)) {
               <span class="ngt-row-edited-indicator" title="Linha editada" aria-label="Linha editada"></span>
             }
             @if (shouldShowExpandCollapse(element, column, colIndex, viewColumns())) {
@@ -209,6 +209,7 @@
                                     [comments-append-to]="commentsAppendTo()"
                                     [per-page]="perPageSubItem()"
                                     [show-per-page]="showPerPage()"
+                                    [show-edited-indicator]="showEditedIndicator()"
                                     [per-page-options]="perPageOptionsInput()"
                                     [params]="params()"
                                     [reload-debounce-ms]="reloadDebounceMs()"
@@ -246,7 +247,7 @@
              [class.grid-change-color]="row.error"
              [class.nifty-cell-danger]="row.error"
              [class.selected]="isRowSelected(row)"
-             [class.ngt-row-edited]="isRowEdited(row)"
+             [class.ngt-row-edited]="showEditedIndicator() && isRowEdited(row)"
              [attr.data-edited]="isRowEdited(row) ? 'true' : null"
              [class.ngt-row--odd]="((dataIndex ?? index) % 2) === 1"
              [class.ngt-row--even]="((dataIndex ?? index) % 2) === 0"
@@ -281,6 +282,12 @@
       </div>
     </div>
   </cdk-table>
+  @if (isLoading()) {
+    <div class="ngt-loading-overlay" role="status" aria-live="polite">
+      <span class="ngt-loading-spinner" aria-hidden="true"></span>
+      <span>Carregando dados…</span>
+    </div>
+  }
 </div>
 <div class="ngt-pagination">
   @if (showPerPage()) {

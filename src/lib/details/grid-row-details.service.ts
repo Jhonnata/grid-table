@@ -1,6 +1,6 @@
 import {HttpClient, HttpHeaders} from '@angular/common/http';
 import {DOCUMENT, DestroyRef, Injectable, Signal, WritableSignal, inject, signal} from '@angular/core';
-import {EMPTY, Observable, Subject, Subscription, catchError, concatMap, defer, finalize, tap} from 'rxjs';
+import {EMPTY, Observable, Subject, Subscription, catchError, concatMap, concatWith, defer, finalize, merge, tap, throwError} from 'rxjs';
 import {IGridColumn, IGridRow} from '../interfaces/grid-interfaces';
 import {errorToText, normalizeApiError} from '../../shared-core/utilities/api-error';
 import {GridActivityItem, GridCommentItem, GridDetailScope, GridRowDetailsConfig} from './grid-row-details.types';
@@ -173,13 +173,13 @@ export class GridRowDetailsService {
   }
 
   private load(state: DetailsState): void {
+    const requests: Operation[] = [];
     for (const kind of ['comments', 'activities'] as const) {
       const config = state.context.config?.[kind];
       const endpoint = this.endpoint(state, kind);
       if (!config || !endpoint) continue;
-      this.enqueue(state, () => {
+      requests.push(() => {
         const scope = this.requireScope(state);
-        state.loading.set(true);
         return this.http.get<unknown>(endpoint, {params: {...config.params, ...(config.queryBuilder?.(scope) ?? scope)}, headers: this.headers(state, kind, 'load')}).pipe(
           tap(body => {
             const raw: any = config.itemsPath ? this.readPath(body, config.itemsPath) : body;
@@ -197,10 +197,21 @@ export class GridRowDetailsService {
               state.activities.set(merged);
               this.patch(state, state.activityField, merged);
             }
-          }), finalize(() => state.loading.set(false)),
+          }),
         );
       });
     }
+    if (!requests.length) return;
+    // One step of the queue: both are asked at the same time, and the writes still wait for them.
+    this.enqueue(state, () => {
+      let failure: unknown;
+      state.loading.set(true);
+      // A failure of one does not cancel the other; it is reported once both are done.
+      return merge(...requests.map(request => defer(request).pipe(catchError(error => { failure ??= error; return EMPTY; })))).pipe(
+        concatWith(defer(() => failure ? throwError(() => failure) : EMPTY)),
+        finalize(() => state.loading.set(false)),
+      );
+    });
   }
 
   private create(state: DetailsState, kind: Kind, item: Entry): void {
