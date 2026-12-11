@@ -127,7 +127,7 @@
                     [class.nifty-cell-error]="cellError"
                     [class.ngt-cell-editable]="canEditColumn(column)"
                     (mousedown)="enableCellNavigation() && onCellMouseDown($event, element, rowIndex, colIndex)"
-                    (dblclick)="enableCellNavigation() && onCellDblClick($event, element, column, rowIndex, colIndex)">
+                    (dblclick)="onCellDblClick($event, element, column, rowIndex, colIndex)">
             @if (showEditedIndicator() && colIndex === 0 && isRowEdited(element)) {
               <span class="ngt-row-edited-indicator" title="Linha editada" aria-label="Linha editada"></span>
             }
@@ -271,7 +271,7 @@
       </cdk-footer-cell>
     </ng-container>
     <cdk-footer-row class="nifty-flex-table-item footer ngt-row ngt-footer-row" *cdkFooterRowDef="copyright() ? ['copyrightFooter'] : displayedColumns()"
-                    [style.display]="showFooter() ? '' : 'none'" [attr.aria-hidden]="!showFooter()"></cdk-footer-row>
+                    [style.display]="footerVisible() ? '' : 'none'" [attr.aria-hidden]="!footerVisible()"></cdk-footer-row>
     <!-- EMPTY DATA-->
     <div *cdkNoDataRow class="nifty-flex-table-item sub-item no-data ngt-row ngt-empty-row">
       <div class="nifty-flex-cell border text-overflow ngt-cell">

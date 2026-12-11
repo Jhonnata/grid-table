@@ -630,7 +630,8 @@ html[data-theme="dark"] .grid-edit-cell-dialog .mat-calendar-body-selected .mat-
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.grid-edit-cell-content-container .nifty-control:focus {
+/* O textarea fica sem destaque no foco: a borda azul e a sombra riscavam o editor. */
+.grid-edit-cell-content-container .nifty-control:not(textarea):focus {
   border-color: #0073ea;
   box-shadow: 0 0 0 3px rgba(0, 115, 234, 0.14);
 }

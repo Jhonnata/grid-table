@@ -315,7 +315,8 @@ export class GridTableComponent implements OnInit, OnDestroy {
   settingsOverrides = input<Partial<GridRemoteTableSettings>>({}, {alias: 'settings-overrides'});
   theme = input<GridTheme>('gray');
   appearance = input<GridTableAppearance>('grid');
-  rowAccent = input(true, {transform: booleanAttribute, alias: 'row-accent'});
+  /** Faixa colorida na lateral das linhas (desligada por padrão). */
+  rowAccent = input(false, {transform: booleanAttribute, alias: 'row-accent'});
   /** Mostra o ponto e o destaque das linhas alteradas na tabela (desligado por padrão). `data-edited="true"` fica na linha de qualquer forma. */
   showEditedIndicator = input(false, {transform: booleanAttribute, alias: 'show-edited-indicator'});
   headerStyle = input<'default' | 'muted' | 'board'>('default', {alias: 'header-style'});
@@ -331,11 +332,15 @@ export class GridTableComponent implements OnInit, OnDestroy {
   showSubReload = input(true, {transform: booleanAttribute, alias: 'show-sub-reload'});
   readonly columnSizing = new GridColumnSizing();
   readonly columnResized = output<IGridColumnResizePayload>();
-  showFooter = input(true, {transform: booleanAttribute, alias: 'show-footer'});
+  /** Rodapé (desligado por padrão): `footer="true"`, `footer` ou `[show-footer]="true"`. */
+  showFooter = input(false, {transform: booleanAttribute, alias: 'show-footer'});
+  footer = input(false, {transform: booleanAttribute});
+  readonly footerVisible = computed(() => this.showFooter() || this.footer());
   copyright = input('');
   columns = input<IGridColumn[]>([]);
-  enableCellNavigation = input(true, {transform: booleanAttribute, alias: 'enable-cell-navigation'});
-  emitRowClicked = input(true, {transform: booleanAttribute, alias: 'emit-row-clicked'});
+  /** Navegar e selecionar células pelo teclado e mouse (desligado por padrão). Não interfere na edição por duplo clique. */
+  enableCellNavigation = input(false, {transform: booleanAttribute, alias: 'enable-cell-navigation'});
+  emitRowClicked = input(false, {transform: booleanAttribute, alias: 'emit-row-clicked'});
   persistCell = input<((req: IGridCellPersistRequest) => Observable<unknown>) | null>(null, {alias: 'persist-cell'});
   persistConfig = input<GridPersistConfig | null>(null, {alias: 'persist-config'});
   persistDebounceMs = input(350, {transform: numberAttribute, alias: 'persist-debounce-ms'});
@@ -1479,8 +1484,10 @@ export class GridTableComponent implements OnInit, OnDestroy {
     if (!this.canEditColumn(column)) return;
     if (this.isInlineSelectEditor(column)) return;
 
-    const next = this.clampCell({rowIndex, colIndex}, rows.length, cols.length);
-    this.setActiveCell(next, {extendSelection: false, source: 'pointer'});
+    if (this.enableCellNavigation()) {
+      const next = this.clampCell({rowIndex, colIndex}, rows.length, cols.length);
+      this.setActiveCell(next, {extendSelection: false, source: 'pointer'});
+    }
 
     const anchor = event.currentTarget as HTMLElement | null;
     if (!anchor) return;

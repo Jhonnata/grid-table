@@ -87,6 +87,8 @@ describe('GridTable editing integration', () => {
 
   it('opens inline text with F2 and cancels with Escape without changing the row', async () => {
     const fixture = await create();
+    fixture.componentRef.setInput('enable-cell-navigation', true);
+    await fixture.whenStable();
     const root = fixture.nativeElement.querySelector('cdk-table');
     fixture.nativeElement.querySelector('[data-row-index="0"][data-col-index="0"]').dispatchEvent(new MouseEvent('mousedown', {bubbles: true}));
     root.dispatchEvent(new KeyboardEvent('keydown', {key: 'F2', bubbles: true}));
@@ -161,7 +163,7 @@ describe('GridTable editing integration', () => {
   it('offers clean appearance, optional accent and muted headers without changing defaults', async () => {
     const fixture = await create();
     expect(fixture.nativeElement.getAttribute('data-ngt-theme')).toBe('gray');
-    expect(fixture.nativeElement.getAttribute('data-ngt-row-accent')).toBe('true');
+    expect(fixture.nativeElement.getAttribute('data-ngt-row-accent')).toBe('false');
     fixture.componentRef.setInput('theme', 'brand');
     fixture.componentRef.setInput('appearance', 'clean');
     fixture.componentRef.setInput('header-style', 'muted');
@@ -181,8 +183,23 @@ describe('GridTable editing integration', () => {
     expect(fixture.nativeElement.getAttribute('data-ngt-row-accent')).toBe('false');
   });
 
-  it('shows the footer by default with empty copyright and updates its optional text', async () => {
+  it('keeps accent, footer, row click and cell navigation off until asked, as text or boolean', async () => {
     const fixture = await create();
+    const grid = fixture.componentInstance;
+    expect([grid.rowAccent(), grid.footerVisible(), grid.emitRowClicked(), grid.enableCellNavigation()]).toEqual([false, false, false, false]);
+
+    fixture.componentRef.setInput('row-accent', 'true');
+    fixture.componentRef.setInput('footer', 'true');
+    fixture.componentRef.setInput('emit-row-clicked', 'true');
+    fixture.componentRef.setInput('enable-cell-navigation', true);
+    await fixture.whenStable();
+    expect([grid.rowAccent(), grid.footerVisible(), grid.emitRowClicked(), grid.enableCellNavigation()]).toEqual([true, true, true, true]);
+  });
+
+  it('shows the footer when asked, with empty copyright and updates its optional text', async () => {
+    const fixture = await create();
+    fixture.componentRef.setInput('show-footer', true);
+    await fixture.whenStable();
     const footer = fixture.nativeElement.querySelector('.ngt-footer-row') as HTMLElement;
     expect(footer).toBeTruthy();
     expect(footer.style.display).not.toBe('none');

@@ -45,13 +45,26 @@ A demo inclui a seção **Configuração de cursos e valores**, acessível pelo 
 ## Aparência e cabeçalhos
 
 ```html
-<grid-table theme="purple" appearance="clean" header-style="muted" [show-footer]="false"
+<grid-table theme="purple" appearance="clean" header-style="muted"
             [columns]="columns" [data]="rows" />
 ```
 
 `appearance="clean"` remove a faixa colorida e as divisórias verticais e aplica cabeçalhos suaves em maiúsculas. O espaçamento é controlado separadamente por `density`. O exemplo “Tabela limpa — sem faixa lateral” está no app `grid-table-demo`.
 
-Para manter a densidade original, removendo apenas a faixa, use `[row-accent]="false"`. `header-style="muted"` também funciona sem mudar a aparência. O padrão permanece `appearance="grid"`, com faixa lateral.
+`header-style="muted"` também funciona sem mudar a aparência. O padrão é `appearance="grid"`, sem faixa lateral.
+
+Ficam **desligados por padrão** e aceitam as três formas (`footer`, `footer="true"` ou `[footer]="true"`):
+
+| Opção | O que liga |
+| --- | --- |
+| `row-accent` | Faixa colorida na lateral das linhas |
+| `footer` (ou `show-footer`) | Rodapé, com o texto de `copyright` |
+| `emit-row-clicked` | Evento `(rowClicked)` ao clicar na linha |
+| `enable-cell-navigation` | Navegação e seleção de células por teclado e mouse (a edição por duplo clique funciona sem ela) |
+
+```html
+<grid-table footer="true" emit-row-clicked="true" [columns]="columns" [data]="rows" />
+```
 
 As linhas alteradas pela tabela recebem o atributo `data-edited="true"`. Para mostrar nelas um ponto e um destaque na borda, use `[show-edited-indicator]="true"` (vale também para a sub-table); por padrão fica desligado.
 
@@ -64,7 +77,7 @@ Os aspectos podem ser combinados livremente:
 | Grade clássica cinza (padrão) | `theme="gray" appearance="grid" header-style="default"` |
 | Board compacta colorida | `theme="primary" appearance="grid" header-style="board"` |
 | Tabela limpa | `appearance="clean" header-style="muted"` |
-| Grade sem faixa lateral | `appearance="grid" [row-accent]="false"` |
+| Grade com faixa lateral | `appearance="grid" row-accent="true"` |
 | Tabela básica, com divisórias horizontais | `appearance="basic"` |
 | Linhas alternadas | `appearance="striped"` |
 | Destaque ao passar o mouse | `appearance="hover"` |
@@ -103,7 +116,7 @@ As opções são ortogonais e podem ser combinadas:
 - `[sub-row-selection]="true"`: adiciona uma coluna opcional de checkbox à subtable, incluindo seleção de todas as linhas visíveis. `(subSelectionChanged)` emite `{parentRow, selectedRows}`.
 - `[comment-sub-item]="true"`: adiciona automaticamente a coluna opcional de comentários à subtable; não é necessário declarar a coluna em `subColumns`.
 - Pesquisa e recarga são exibidas por padrão. Use `[show-search]="false"` e `[show-reload]="false"` na tabela principal, ou `[show-sub-search]="false"` e `[show-sub-reload]="false"` nas subtabelas, para ocultá-las.
-- O footer é exibido por padrão, sem texto de copyright. Use `copyright="Copyright © 2026 Exemplo"` para texto fixo ou `[copyright]="signalCopyright()"` para um signal. `[show-footer]="false"` oculta o footer quando necessário.
+- O footer vem desligado; ligue com `footer="true"` (ou `[show-footer]="true"`). Use `copyright="Copyright © 2026 Exemplo"` para texto fixo ou `[copyright]="signalCopyright()"` para um signal.
 
 ```html
 <grid-table theme="brand" appearance="clean" density="compact"
