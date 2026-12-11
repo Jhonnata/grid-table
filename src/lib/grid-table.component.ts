@@ -316,8 +316,8 @@ export class GridTableComponent implements OnInit, OnDestroy {
   theme = input<GridTheme>('gray');
   appearance = input<GridTableAppearance>('grid');
   rowAccent = input(true, {transform: booleanAttribute, alias: 'row-accent'});
-  /** Ponto e destaque das linhas alteradas na tabela. `data-edited="true"` continua na linha. */
-  showEditedIndicator = input(true, {transform: booleanAttribute, alias: 'show-edited-indicator'});
+  /** Mostra o ponto e o destaque das linhas alteradas na tabela (desligado por padrão). `data-edited="true"` fica na linha de qualquer forma. */
+  showEditedIndicator = input(false, {transform: booleanAttribute, alias: 'show-edited-indicator'});
   headerStyle = input<'default' | 'muted' | 'board'>('default', {alias: 'header-style'});
   density = input<'compact' | 'default' | 'comfortable'>('default');
   stripedRows = input(false, {transform: booleanAttribute, alias: 'striped-rows'});

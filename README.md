@@ -53,7 +53,7 @@ A demo inclui a seção **Configuração de cursos e valores**, acessível pelo 
 
 Para manter a densidade original, removendo apenas a faixa, use `[row-accent]="false"`. `header-style="muted"` também funciona sem mudar a aparência. O padrão permanece `appearance="grid"`, com faixa lateral.
 
-Linhas alteradas pela tabela ganham um ponto e um destaque na borda. Para desligar, use `[show-edited-indicator]="false"` (vale também para a sub-table); o atributo `data-edited="true"` continua na linha.
+As linhas alteradas pela tabela recebem o atributo `data-edited="true"`. Para mostrar nelas um ponto e um destaque na borda, use `[show-edited-indicator]="true"` (vale também para a sub-table); por padrão fica desligado.
 
 A cor padrão é **cinza** (`theme="gray"`). O input `theme` altera a faixa lateral, foco, seleção e demais destaques sem mudar os dados ou o tipo da tabela. Opções disponíveis: `gray`, `gray-medium`, `brand`, `primary`, `success`, `mint`, `teal`, `purple`, `orange`, `warning`, `danger`, `navy-blue`, `dark-blue`, `slate-blue`, `steel-blue` e `default` (alias de cinza). O tema `brand` usa os tokens opcionais `--ngt-brand-primary` e `--ngt-brand-primary-subtle`.
 
@@ -368,7 +368,7 @@ const columns: IGridColumn[] = [
 No modo servidor, `valueGetter` calcula apenas os registros carregados. Se o backend também ordenar essa coluna, informe `sortField` com o nome aceito pela API.
 
 - A edição atualiza o estado interno de forma imutável e emite `itemChanged` (ou `statusChanged` para switches). O array recebido em `[data]` não é alterado: sincronize seus dados no componente hospedeiro se quiser manter as mudanças ao substituir esse input.
-- O store NGRX Signal preserva a expansão durante edições e substituições de dados da API. Linhas alteradas permanecem identificadas visualmente e por `data-edited="true"`; a identidade pode vir da chave primária, `guid`, `id` ou da chave estável calculada pelo componente.
+- O store NGRX Signal preserva a expansão durante edições e substituições de dados da API. Linhas alteradas permanecem identificadas por `data-edited="true"` (e visualmente com `show-edited-indicator`); a identidade pode vir da chave primária, `guid`, `id` ou da chave estável calculada pelo componente.
 - Moeda é armazenada como número (`1234.56`); entradas brasileiras como `R$ 1.234,56` são normalizadas. Valores inalterados não geram eventos nem gravações.
 - O popup de moeda é compacto (260 px), com entrada decimal sem máscara: `80` representa 80 reais, `80,15` representa 80 reais e 15 centavos. Entradas inválidas bloqueiam Salvar; campo vazio salva `null`.
 - O seletor de etiquetas possui busca, barras coloridas, seleção marcada, expansão da lista e modo com padrões/números para não depender apenas da cor. A seta do popup e a borda da célula identificam a origem da edição; o nome da linha aparece no cabeçalho (customizável por `options.rowLabelField`). A seleção não exibe lápis: use “Criar nova etiqueta” ou “Gerenciar etiquetas” no rodapé. No gerenciamento, o lápis abre a edição individual de nome, valor e cor, com paleta padrão, seletor de cor personalizada e HEX editável. Cancelar/Salvar retorna ao gerenciamento quando a edição começou ali. Essas ações respeitam `options.canEditStatusList`. Alterações só são aplicadas ao catálogo após salvar; a exclusão exige confirmação.
