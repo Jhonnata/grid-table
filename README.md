@@ -21,7 +21,7 @@ Com a demo disponível em `http://localhost:4300/`, execute `node grid-table/per
 Também é possível instalar uma tag diretamente do repositório. Nesse caso, o script `prepare` compila a biblioteca durante a instalação.
 
 ```bash
-npm install github:Jhonnata/grid-table#v0.0.0
+npm install github:Jhonnata/grid-table#v0.0.9
 ```
 
 ## Rodando a demonstração

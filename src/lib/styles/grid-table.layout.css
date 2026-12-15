@@ -1756,6 +1756,13 @@ html[data-theme="dark"] .ngt-root {
 }
 .ngt-root .ngt-table .ngt-cell.ngt-fluid-layout-cell { flex-shrink: 0 !important; }
 
+/* Fixed widths are the minimum when the columns together are narrower than
+   the container. Share the remaining space so every row reaches the footer. */
+.ngt-root .ngt-table[data-ngt-column-layout="fixed"] > .ngt-row:not(.ngt-detail-row) > .ngt-cell:not(.flex-shrink):not(.ngt-copyright-footer-cell) {
+  flex-grow: 1 !important;
+  max-width: none !important;
+}
+
 /* Material tooltips live in the global overlay container. Keep them legible even
    when the host application doesn't install an Angular Material prebuilt theme. */
 .cdk-overlay-container .mat-mdc-tooltip {
