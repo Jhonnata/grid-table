@@ -349,6 +349,11 @@ export class GridTableComponent implements OnInit, OnDestroy {
   subItemField = input<string>('items', {alias: 'sub-item-field'});
   primaryKey = input<string>('id', {alias: 'primary-key'});
   subColumns = input<IGridColumn[]>([], {alias: 'sub-columns'});
+  /**
+   * Colunas da sub-tabela por linha: recebe a linha e as colunas de `sub-columns` e devolve as dessa linha (ex.: só as formas de
+   * pagamento daquele curso). Sem ela, todas as linhas usam `sub-columns`.
+   */
+  subColumnsFor = input<((row: IGridRow, columns: IGridColumn[]) => IGridColumn[]) | null>(null, {alias: 'sub-columns-for'});
   endpointSubItem = input<string | ((element: IGridRow) => string)>('', {
     alias: 'endpoint-sub-item'
   });
@@ -540,6 +545,20 @@ export class GridTableComponent implements OnInit, OnDestroy {
     this.remotePreferences()?.columnOrder,
   ));
   readonly configuredSubColumns = computed(() => this.mergeRemoteColumns(this.remoteDefinition()?.subtable?.columns ?? [], this.subColumns()));
+  /** Última resposta de `sub-columns-for` por linha: a mesma lista a cada ciclo enquanto a linha, a função e as colunas não mudam. */
+  private readonly subColumnsByRow = new WeakMap<object, {resolver: unknown; base: IGridColumn[]; columns: IGridColumn[]}>();
+
+  /** Colunas da sub-tabela de uma linha: as de `sub-columns`, ou as que `sub-columns-for` escolher para ela. */
+  subColumnsOf(row: IGridRow): IGridColumn[] {
+    const base = this.configuredSubColumns();
+    const resolver = this.subColumnsFor();
+    if (!resolver || !row || typeof row !== 'object') return base;
+    const cached = this.subColumnsByRow.get(row);
+    if (cached && cached.resolver === resolver && cached.base === base) return cached.columns;
+    const columns = resolver(row, base);
+    this.subColumnsByRow.set(row, {resolver, base, columns});
+    return columns;
+  }
   readonly detailsTableKey = computed(() => this.tableKey().trim() || this.remote()?.endpoint || this.endpoint() || `grid:${typeof location === 'undefined' ? '' : location.pathname}:${this.columns().map(column => column.columnDef).join(',')}`);
   readonly effectiveCatalogs = computed(() => ({...(this.remoteDefinition()?.catalogs ?? {}), ...(this.catalogs() ?? {})}));
   readonly effectiveTheme = computed<GridTheme>(() => (this.settingsOverrides().theme ?? this.remotePreferences()?.theme ?? this.remoteSettings()?.theme ?? this.theme()) as GridTheme);

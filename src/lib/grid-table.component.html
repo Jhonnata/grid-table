@@ -214,7 +214,7 @@
                                     [params]="params()"
                                     [reload-debounce-ms]="reloadDebounceMs()"
                                     [server-response-paths]="serverResponsePaths()"
-                                    [columns]="configuredSubColumns()"
+                                    [columns]="subColumnsOf(element)"
                                     [catalogs]="effectiveCatalogs()"
                                     [row-details]="subRowDetails() ?? rowDetails()"
                                     [table-key]="detailsTableKey() + ':sub'"

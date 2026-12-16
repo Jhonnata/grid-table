@@ -797,6 +797,29 @@ describe('GridTable editing integration', () => {
     expect(root.querySelector('.ngt-pagination__summary')).toBeNull();
   });
 
+  it('lets each row choose its sub-table columns with sub-columns-for', async () => {
+    const fixture = await create('', true);
+    const grid = fixture.componentInstance;
+    const pedidos: unknown[] = [];
+    const porLinha = (row: IGridRow, todas: IGridColumn[]) => {
+      pedidos.push(row['id']);
+      return todas.filter(column => column.columnDef === 'name');
+    };
+    fixture.componentRef.setInput('sub-columns-for', porLinha);
+    await fixture.whenStable();
+    const cabecalho = [...fixture.nativeElement.querySelectorAll('.ngt-sub-table .ngt-header-cell')]
+      .map((cell: Element) => cell.getAttribute('data-column-def')).filter(Boolean);
+    expect(cabecalho).toEqual(['name']);
+
+    const linha = grid.data()[0] as IGridRow;
+    expect(grid.subColumnsOf(linha)).toBe(grid.subColumnsOf(linha));
+    expect(pedidos.filter(id => id === linha['id']).length).toBe(1);
+
+    fixture.componentRef.setInput('sub-columns-for', null);
+    await fixture.whenStable();
+    expect(grid.subColumnsOf(linha)).toBe(grid.configuredSubColumns());
+  });
+
   it('resizes header and body together without mutating the column definitions or sorting', async () => {
     const fixture = await create();
     const grid = fixture.componentInstance;

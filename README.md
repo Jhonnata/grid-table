@@ -109,6 +109,21 @@ página ("26–50 de 130") à esquerda e os botões à direita. O destaque ao pa
 - Cores ajustáveis por tokens, com as do tema como padrão (funcionam também com `html[data-theme="dark"]`): `--ngt-card-bg`, `--ngt-card-border`,
   `--ngt-card-shadow`, `--ngt-card-header-bg`, `--ngt-card-header-color`, `--ngt-card-footer-bg`, `--ngt-card-row-hover` e `--ngt-card-row-selected`.
 
+### Colunas da sub-tabela por linha
+
+`[sub-columns]` vale para todas as sub-tabelas. Quando cada linha tem colunas próprias (ex.: um curso com 18x e 24x e outro com 10x e 12x),
+`[sub-columns-for]` recebe a linha e as colunas de `sub-columns` e devolve as daquela linha; os templates (`nifty-subgrid-column`) continuam
+declarados para todas. A resposta fica guardada por linha enquanto a linha, a função e `sub-columns` não mudam.
+
+```ts
+readonly colunasDaLinha = (curso: IGridRow, todas: IGridColumn[]) =>
+  todas.filter(coluna => coluna.columnDef === 'convenio' || curso['formas'].includes(coluna.columnDef));
+```
+
+```html
+<grid-table [has-sub-items]="true" [sub-columns]="subColumns" [sub-columns-for]="colunasDaLinha" [columns]="columns" [data]="rows" />
+```
+
 ### Tema de marca configurável
 
 Para usar as cores de um projeto, defina os tokens de marca no elemento ou em uma folha de estilos e use `theme="brand"`:
