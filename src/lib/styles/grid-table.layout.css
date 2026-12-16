@@ -1724,6 +1724,46 @@ html[data-theme="dark"] .ngt-root {
 .ngt-root[data-ngt-appearance="soft"] .ngt-data-row:last-of-type > .ngt-cell,
 .ngt-root[data-ngt-appearance="soft"] .ngt-sub-table > .ngt-sub-row--last > .ngt-cell { border-bottom: 0 !important; }
 .ngt-root[data-ngt-appearance="soft"] .ngt-data-row:hover > .ngt-cell { background: var(--ngt-soft-row-hover, #fafbfd); }
+/* Card: tabela e paginação no mesmo cartão (borda, cantos de 12px e sombra leve), cabeçalho claro em caixa alta, só divisórias
+   horizontais, linha selecionada com fundo e faixa do tema à esquerda e a faixa "1–25 de 130" na paginação. Cores por tokens
+   (--ngt-card-*), com os do tema como padrão, para funcionar também no modo escuro. */
+.ngt-root[data-ngt-appearance="card"] { --ngt-border: var(--ngt-card-border, var(--ngt-border-soft, #e2e8f0)); }
+.ngt-root[data-ngt-appearance="card"] > .ngt-scroll {
+  border: 1px solid var(--ngt-border); border-radius: 12px 12px 0 0; background: var(--ngt-card-bg, var(--ngt-surface, #fff));
+  box-shadow: var(--ngt-card-shadow, 0 1px 2px rgba(15, 23, 42, .04));
+}
+.ngt-root[data-ngt-appearance="card"][data-ngt-static-table] .ngt-header-cell {
+  background: var(--ngt-card-header-bg, color-mix(in srgb, var(--ngt-surface-muted, #f5f6f8) 60%, var(--ngt-surface, #fff))) !important;
+  color: var(--ngt-card-header-color, color-mix(in srgb, var(--ngt-muted, #676879) 78%, var(--ngt-surface, #fff)));
+  font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap;
+  justify-content: flex-start; text-align: left;
+  padding-left: 14px !important; padding-right: 14px !important;
+}
+/* Cabeçalho à esquerda, como os dados; o alinhamento da coluna (getColumnStyle) continua valendo dentro dele. */
+.ngt-root[data-ngt-appearance="card"] .ngt-header-cell > .ny-sort-header-container,
+.ngt-root[data-ngt-appearance="card"] .ngt-header-cell .ny-sort-header-content { flex: 1 1 auto; min-width: 0; text-align: left; }
+.ngt-root[data-ngt-appearance="card"] .ngt-header-layout > .nifty-cell-header { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ngt-root[data-ngt-appearance="card"] .ngt-data-cell { padding: 9px 14px; font-size: 12.5px; }
+.ngt-root[data-ngt-appearance="card"] .ngt-data-cell:has(grid-text-cell.ngt-inline-editing) { padding: 0 !important; }
+.ngt-root[data-ngt-appearance="card"] .grid-table > .ngt-data-row:last-of-type > .ngt-cell,
+.ngt-root[data-ngt-appearance="card"] .ngt-sub-table > .ngt-sub-row--last > .ngt-cell { border-bottom: 0 !important; }
+.ngt-root[data-ngt-appearance="card"][data-ngt-hover="true"] .ngt-data-row:hover > .ngt-cell { background: var(--ngt-card-row-hover, color-mix(in srgb, var(--ngt-accent) 4%, var(--ngt-surface, #fff))); }
+.ngt-root[data-ngt-appearance="card"] .grid-table > .ngt-data-row.selected > .ngt-cell { background: var(--ngt-card-row-selected, color-mix(in srgb, var(--ngt-accent) 10%, var(--ngt-surface, #fff))) !important; }
+.ngt-root[data-ngt-appearance="card"] .grid-table > .ngt-data-row.selected > .ngt-cell:first-child { box-shadow: inset 3px 0 0 var(--ngt-accent); }
+.ngt-root[data-ngt-appearance="card"] > .ngt-pagination {
+  margin: 0; padding: 10px 16px; border: 1px solid var(--ngt-border); border-top: 0; border-radius: 0 0 12px 12px;
+  background: var(--ngt-card-footer-bg, color-mix(in srgb, var(--ngt-surface-muted, #f5f6f8) 45%, var(--ngt-surface, #fff)));
+  box-shadow: var(--ngt-card-shadow, 0 1px 2px rgba(15, 23, 42, .04)); color: var(--ngt-muted, #64748b); font-size: 12px;
+}
+.ngt-root[data-ngt-appearance="card"] > .ngt-pagination .page-link {
+  min-width: 28px; height: 28px; padding: 0 8px; border-color: var(--ngt-border); border-radius: 7px; background: var(--ngt-surface, #fff);
+  color: var(--ngt-muted, #475569); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.ngt-root[data-ngt-appearance="card"] > .ngt-pagination .page-link:hover { border-color: var(--ngt-accent); background: var(--ngt-surface, #fff); color: var(--ngt-accent); }
+.ngt-root[data-ngt-appearance="card"] > .ngt-pagination .page-item.active .page-link { border-color: var(--ngt-accent); background: var(--ngt-accent); color: #fff; }
+.ngt-root[data-ngt-appearance="card"] > .ngt-pagination .page-item.disabled .page-link { background: transparent; }
+.ngt-root[data-ngt-appearance="card"] > .ngt-pagination .ngt-pagination__per-page ngt-select-box { --ngt-select-height: 28px; --ngt-select-font-size: 12px; }
+.ngt-root .ngt-pagination__summary { margin-right: auto; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ngt-root[data-ngt-appearance="small"] .ngt-header-cell { padding: 4px !important; }
 .ngt-root[data-ngt-appearance="small"] .ngt-data-cell { padding-left: 4px; padding-right: 4px; }
 

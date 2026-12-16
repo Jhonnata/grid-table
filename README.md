@@ -85,13 +85,29 @@ Os aspectos podem ser combinados livremente:
 | Sem bordas | `appearance="borderless"` |
 | Bordas em todas as células | `appearance="bordered"` |
 | Painel suave (cabeçalho claro em caixa alta, só divisórias horizontais) | `appearance="soft"` |
+| Cartão (tabela e paginação num cartão com sombra, linha selecionada com faixa do tema e "1–25 de 130") | `appearance="card"` |
 
-As variantes `basic`, `striped`, `hover`, `small`, `borderless` e `bordered` seguem os estilos das [tabelas estáticas do Nifty](https://preview.themeon.net/nifty/tables/static-tables/). Elas usam cabeçalhos neutros e removem a faixa lateral. Também se aplicam às subtabelas. `small` usa a densidade compacta por padrão; `striped` ativa as linhas alternadas. `[hover-rows]="true|false"` controla o destaque ao passar o mouse: ele fica ativo por padrão em `grid`, `clean` e `hover`. As demais variantes só o ativam quando solicitado. As opções `theme`, `density`, `header-style` e `striped-rows` continuam combináveis.
+As variantes `basic`, `striped`, `hover`, `small`, `borderless` e `bordered` seguem os estilos das [tabelas estáticas do Nifty](https://preview.themeon.net/nifty/tables/static-tables/). Elas usam cabeçalhos neutros e removem a faixa lateral. Também se aplicam às subtabelas. `small` usa a densidade compacta por padrão; `striped` ativa as linhas alternadas. `[hover-rows]="true|false"` controla o destaque ao passar o mouse: ele fica ativo por padrão em `grid`, `clean`, `hover`, `soft` e `card`. As demais variantes só o ativam quando solicitado. As opções `theme`, `density`, `header-style` e `striped-rows` continuam combináveis.
 
 ```html
 <grid-table appearance="bordered" [striped-rows]="true" [hover-rows]="true"
             [columns]="columns" [data]="rows" />
 ```
+
+### Aparência `card`
+
+Tabela e paginação ficam num mesmo cartão (borda, cantos de 12px e sombra leve). O cabeçalho é claro, em caixa alta e alinhado à esquerda,
+há só divisórias horizontais e a linha selecionada recebe o fundo e uma faixa à esquerda na cor do tema. A paginação mostra a faixa da
+página ("26–50 de 130") à esquerda e os botões à direita. O destaque ao passar o mouse vem ligado.
+
+```html
+<grid-table theme="brand" appearance="card" [per-page]="25" [show-per-page]="true" [per-page-options]="[25, 50, 100]"
+            [columns]="columns" [data]="rows" />
+```
+
+- `pagination-summary`: mostra a faixa "1–25 de 130" em qualquer aparência (`true`) ou a esconde na `card` (`false`). Sem valor, só a `card` mostra.
+- Cores ajustáveis por tokens, com as do tema como padrão (funcionam também com `html[data-theme="dark"]`): `--ngt-card-bg`, `--ngt-card-border`,
+  `--ngt-card-shadow`, `--ngt-card-header-bg`, `--ngt-card-header-color`, `--ngt-card-footer-bg`, `--ngt-card-row-hover` e `--ngt-card-row-selected`.
 
 ### Tema de marca configurável
 

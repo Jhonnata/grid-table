@@ -764,6 +764,37 @@ describe('GridTable editing integration', () => {
     expect(root.getAttribute('data-ngt-appearance')).toBe('soft');
     expect(root.getAttribute('data-ngt-static-table')).toBe('true');
     expect(root.getAttribute('data-ngt-hover')).toBe('true');
+    expect(root.querySelector('.ngt-pagination__summary')).toBeNull();
+  });
+
+  it('shows the card appearance with hover rows and the pagination range', async () => {
+    const fixture = await create();
+    fixture.componentRef.setInput('appearance', 'card');
+    fixture.componentRef.setInput('per-page', 2);
+    fixture.componentRef.setInput('data', ['A', 'B', 'C', 'D', 'E'].map((name, i) => ({id: String(i + 1), name, amount: i, status: 'ATIVO', enabled: true, comments: []})));
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.getAttribute('data-ngt-appearance')).toBe('card');
+    expect(root.getAttribute('data-ngt-static-table')).toBe('true');
+    expect(root.getAttribute('data-ngt-hover')).toBe('true');
+    expect(root.querySelector('.ngt-pagination__summary')?.textContent?.trim()).toBe('1–2 de 5');
+
+    fixture.componentInstance.paginator()!.page.set(3);
+    await fixture.whenStable();
+    expect(root.querySelector('.ngt-pagination__summary')?.textContent?.trim()).toBe('5–5 de 5');
+  });
+
+  it('shows the pagination range on request and hides it in card when turned off', async () => {
+    const fixture = await create();
+    fixture.componentRef.setInput('pagination-summary', true);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('.ngt-pagination__summary')?.textContent?.trim()).toBe('1–1 de 1');
+
+    fixture.componentRef.setInput('appearance', 'card');
+    fixture.componentRef.setInput('pagination-summary', false);
+    await fixture.whenStable();
+    expect(root.querySelector('.ngt-pagination__summary')).toBeNull();
   });
 
   it('resizes header and body together without mutating the column definitions or sorting', async () => {

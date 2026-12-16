@@ -366,6 +366,8 @@ export class GridTableComponent implements OnInit, OnDestroy {
   perPage = input(5, {transform: numberAttribute, alias: 'per-page'});
   perPageSubItem = input(5, {transform: numberAttribute, alias: 'per-page-sub-item'});
   showPerPage = input(false, {transform: booleanAttribute, alias: 'show-per-page'});
+  /** Faixa "1–25 de 130" na paginação; sem valor, só aparece na aparência `card`. */
+  paginationSummary = input<boolean | null, unknown>(null, {alias: 'pagination-summary', transform: value => value == null ? null : booleanAttribute(value)});
   perPageOptionsInput = input<(number | string)[]>([10, 20, 30, 50, 100], {alias: 'per-page-options'});
   isLoadingInput = input(false, {transform: booleanAttribute, alias: 'is-loading'});
   params = input<Record<string, any> | (() => Record<string, any>) | null>(null);
@@ -546,7 +548,21 @@ export class GridTableComponent implements OnInit, OnDestroy {
   readonly effectiveDensity = computed<'compact' | 'default' | 'comfortable'>(() => this.settingsOverrides().density ?? this.remotePreferences()?.density ?? this.remoteSettings()?.density ?? (this.effectiveAppearance() === 'small' && this.density() === 'default' ? 'compact' : this.density()));
   readonly effectiveHeaderStyle = computed<'default' | 'muted' | 'board'>(() => this.settingsOverrides().headerStyle ?? this.remoteSettings()?.headerStyle ?? this.headerStyle());
   readonly effectiveStripedRows = computed(() => this.settingsOverrides().stripedRows ?? this.remoteSettings()?.stripedRows ?? (this.stripedRows() || this.effectiveAppearance() === 'striped'));
-  readonly effectiveHoverRows = computed(() => this.settingsOverrides().hoverRows ?? this.remoteSettings()?.hoverRows ?? this.hoverRows() ?? (!this.isStaticTableAppearance() || ['hover', 'soft'].includes(this.effectiveAppearance())));
+  readonly effectiveHoverRows = computed(() => this.settingsOverrides().hoverRows ?? this.remoteSettings()?.hoverRows ?? this.hoverRows() ?? (!this.isStaticTableAppearance() || ['hover', 'soft', 'card'].includes(this.effectiveAppearance())));
+  readonly effectivePaginationSummary = computed(() => this.paginationSummary() ?? this.effectiveAppearance() === 'card');
+  /** "26–50 de 130" (página atual do paginador e itens por página); vazio sem itens. */
+  readonly paginationRange = computed(() => {
+    const total = this.totalItems();
+    if (!total) return '';
+    const perPage = this.perPageState();
+    const pageSize = Number.isFinite(perPage) && perPage > 0 ? perPage : total;
+    const pages = Math.max(1, Math.ceil(total / pageSize));
+    const page = Math.min(Math.max(1, this.paginator()?.page() ?? 1), pages);
+    const first = (page - 1) * pageSize + 1;
+    const last = Math.min(total, page * pageSize);
+    const format = (value: number) => value.toLocaleString('pt-BR');
+    return `${format(first)}–${format(last)} de ${format(total)}`;
+  });
   readonly effectiveSubtableConnectors = computed(() => this.settingsOverrides().subtableConnectors ?? this.remoteSettings()?.subtableConnectors ?? this.subtableConnectors());
   readonly effectiveSubItemField = computed(() => this.remoteDefinition()?.subtable?.field ?? this.subItemField());
   readonly effectiveHasSubItems = computed(() => this.hasSubItems() || !!this.remoteDefinition()?.subtable);

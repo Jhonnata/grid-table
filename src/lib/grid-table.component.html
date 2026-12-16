@@ -290,6 +290,9 @@
   }
 </div>
 <div class="ngt-pagination">
+  @if (effectivePaginationSummary() && paginationRange()) {
+    <span class="ngt-pagination__summary" aria-live="polite">{{ paginationRange() }}</span>
+  }
   @if (showPerPage()) {
     <div class="nifty-form-group ngt-pagination__per-page">
       <ngt-select-box
