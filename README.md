@@ -98,7 +98,8 @@ As variantes `basic`, `striped`, `hover`, `small`, `borderless` e `bordered` seg
 
 Tabela e paginação ficam num mesmo cartão (borda, cantos de 12px e sombra leve). O cabeçalho é claro, em caixa alta e alinhado à esquerda,
 há só divisórias horizontais e a linha selecionada recebe o fundo e uma faixa à esquerda na cor do tema. A paginação mostra a faixa da
-página ("26–50 de 130") à esquerda e os botões à direita. O destaque ao passar o mouse vem ligado.
+página ("26–50 de 130") à esquerda e, à direita, os botões (‹ 1 2 3 ›) e, com `[show-per-page]="true"`, "Por página" com o seletor. O
+destaque ao passar o mouse vem ligado.
 
 ```html
 <grid-table theme="brand" appearance="card" [per-page]="25" [show-per-page]="true" [per-page-options]="[25, 50, 100]"
@@ -173,6 +174,18 @@ const columns: IGridColumn[] = [
 Desativado por padrão; `[resizable-columns]="true"` ativa em toda a tabela, incluindo subtabelas. O evento `(columnResized)` emite `{column, width, parentRow?}` ao finalizar. As larguras são locais à instância; para persistir preferências entre recriações, trate o evento no app. Subtabelas têm larguras independentes e identificam a linha pai nesse evento.
 
 A tabela ocupa 100% do container. Colunas sem `width` dividem o espaço restante, com mínimo padrão de **30px**; `minWidth` permite reservar mais espaço. Colunas com `width`, classes de largura ou largura salva pelo redimensionamento mantêm seu tamanho. Cabeçalho, dados e footer usam a mesma largura total; se a soma dos mínimos ultrapassar o container, aparece rolagem horizontal. `maxWidth` limita o crescimento das colunas flexíveis, podendo deixar espaço livre quando todas alcançam seus limites. Se todas as colunas têm largura fixa, seus tamanhos são preservados. O redimensionamento por mouse ou teclado também permite reduzir a coluna até 30px, respeitando um `minWidth` maior quando definido.
+
+### Rolagem horizontal
+
+Por padrão (`scrollbar="overlay"`), a tabela e as sub-tabelas trocam a barra do navegador por uma barra fina desenhada sobre a borda de
+baixo da tabela. Ela não ocupa altura, então não empurra a paginação nem o resto da página. Aparece com o mouse sobre a tabela (só a da
+área mais interna: com o mouse na sub-tabela, só a dela), ao rolar e ao arrastar o polegar. Também fica no fim da parte visível da
+página enquanto a tabela passa dele, para rolar para o lado sem descer até o fim. Rodinha com Shift ou deslize lateral sobre a barra
+rolam a tabela. Com cores forçadas (alto contraste), volta a barra do navegador. `scrollbar="native"` mantém a barra do navegador.
+
+```html
+<grid-table scrollbar="native" [columns]="columns" [data]="rows" />
+```
 
 ## Comentários em painel lateral
 

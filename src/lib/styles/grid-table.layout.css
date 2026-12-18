@@ -306,35 +306,38 @@
   color: #a92338;
 }
 
-/* Keep the scrollbar thumb subtle; only sub-tables reserve a stable gutter. */
-.ngt-root .ngt-scroll,
-.ngt-root .grid-subtable-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
+/* Barra de rolagem horizontal sobreposta (ngt-scrollbar, `scrollbar="overlay"`, o padrão): a nativa some e a barra fica sobre a borda
+   de baixo da tabela, sem ocupar altura; aparece com o mouse sobre a tabela (só a da área mais interna: na sub-tabela, não a da
+   principal), ao rolar ou arrastar e fica no fim da parte visível da página enquanto a tabela passa dele (sticky na principal; na
+   sub-tabela, por código). Com cores forçadas, volta a barra do navegador. */
+@media not (forced-colors: active) {
+  .ngt-root .ngt-overlay-scroll { scrollbar-width: none; }
+  .ngt-root .ngt-overlay-scroll::-webkit-scrollbar { display: none; }
 }
-
-.ngt-root .grid-subtable-scroll {
-  scrollbar-gutter: stable;
+.ngt-root ngt-scrollbar {
+  position: sticky; bottom: 0; z-index: 9; display: block; height: 12px; margin-top: -12px; pointer-events: none;
 }
-
-.ngt-root .ngt-scroll:hover,
-.ngt-root .ngt-scroll:focus-within,
-.ngt-root .grid-subtable-scroll:hover,
-.ngt-root .grid-subtable-scroll:focus-within {
-  scrollbar-color: #a8afbf transparent;
+.ngt-root ngt-scrollbar:not(.ngt-scrollbar--active) { visibility: hidden; }
+.ngt-root .ngt-scrollbar__thumb {
+  position: absolute; bottom: 3px; left: 0; height: 6px; border-radius: 6px; touch-action: none; pointer-events: none; opacity: 0;
+  background: color-mix(in srgb, var(--ngt-muted, #64748b) 55%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ngt-surface, #fff) 75%, transparent);
+  transition: opacity .2s ease, height .12s ease, background-color .12s ease;
 }
-
-.ngt-root .ngt-scroll::-webkit-scrollbar,
-.ngt-root .grid-subtable-scroll::-webkit-scrollbar { width: 7px; height: 7px; }
-.ngt-root .ngt-scroll::-webkit-scrollbar-thumb,
-.ngt-root .grid-subtable-scroll::-webkit-scrollbar-thumb { background: transparent; border-radius: 8px; }
-.ngt-root .ngt-scroll:hover::-webkit-scrollbar-thumb,
-.ngt-root .ngt-scroll:focus-within::-webkit-scrollbar-thumb,
-.ngt-root .grid-subtable-scroll:hover::-webkit-scrollbar-thumb,
-.ngt-root .grid-subtable-scroll:focus-within::-webkit-scrollbar-thumb { background: #a8afbf; }
-
-@media (hover: none), (forced-colors: active) {
-  .ngt-root .ngt-scroll, .ngt-root .grid-subtable-scroll { scrollbar-color: auto; }
+.ngt-root .ngt-overlay-scroll:hover:not(:has(.ngt-overlay-scroll:hover, ngt-scrollbar:hover)) + ngt-scrollbar .ngt-scrollbar__thumb,
+.ngt-root .ngt-overlay-scroll:focus-within:not(:has(.ngt-overlay-scroll:focus-within)) + ngt-scrollbar .ngt-scrollbar__thumb,
+.ngt-root ngt-scrollbar:hover .ngt-scrollbar__thumb,
+.ngt-root ngt-scrollbar.ngt-scrollbar--scrolling .ngt-scrollbar__thumb,
+.ngt-root ngt-scrollbar.ngt-scrollbar--dragging .ngt-scrollbar__thumb { opacity: 1; pointer-events: auto; }
+.ngt-root ngt-scrollbar:hover .ngt-scrollbar__thumb,
+.ngt-root ngt-scrollbar.ngt-scrollbar--dragging .ngt-scrollbar__thumb {
+  height: 9px; background: color-mix(in srgb, var(--ngt-muted, #64748b) 80%, transparent);
+}
+@media (forced-colors: active) {
+  .ngt-root ngt-scrollbar { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ngt-root .ngt-scrollbar__thumb { transition: none; }
 }
 
 .ngt-root .ngt-table {
@@ -1763,6 +1766,12 @@ html[data-theme="dark"] .ngt-root {
 .ngt-root[data-ngt-appearance="card"] > .ngt-pagination .page-item.active .page-link { border-color: var(--ngt-accent); background: var(--ngt-accent); color: #fff; }
 .ngt-root[data-ngt-appearance="card"] > .ngt-pagination .page-item.disabled .page-link { background: transparent; }
 .ngt-root[data-ngt-appearance="card"] > .ngt-pagination .ngt-pagination__per-page ngt-select-box { --ngt-select-height: 28px; --ngt-select-font-size: 12px; }
+/* "Por página" e o seletor depois dos números das páginas, como nas listas paginadas em cartão. */
+.ngt-root .ngt-pagination__per-page-label { display: none; }
+.ngt-root[data-ngt-appearance="card"] > .ngt-pagination .ngt-pagination__per-page { order: 1; gap: 8px; }
+.ngt-root[data-ngt-appearance="card"] > .ngt-pagination .ngt-pagination__per-page-label { display: inline; white-space: nowrap; }
+.ngt-root[data-ngt-appearance="card"] > .ngt-pagination .pagination-prev .page-link,
+.ngt-root[data-ngt-appearance="card"] > .ngt-pagination .pagination-next .page-link { font-size: 16px; line-height: 1; }
 .ngt-root .ngt-pagination__summary { margin-right: auto; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ngt-root[data-ngt-appearance="small"] .ngt-header-cell { padding: 4px !important; }
 .ngt-root[data-ngt-appearance="small"] .ngt-data-cell { padding-left: 4px; padding-right: 4px; }

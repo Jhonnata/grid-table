@@ -87,6 +87,7 @@ import {GridStatusCatalogService} from './status/grid-status-catalog.service';
 import {GridCatalogService} from './catalog/grid-catalog.service';
 import {isInlineEditor} from './utils/grid-inline-editor';
 import {GridColumnResize} from './column-resize/grid-column-resize.component';
+import {GridScrollbar, GridScrollbarMode} from './scrollbar/grid-scrollbar.component';
 import {GridColumnSizing, GridColumnWidthChange} from './column-resize/grid-column-sizing';
 import {configuredColumnWidth, GRID_COLUMN_MIN_WIDTH, gridTableMinWidth} from './column-resize/grid-column-layout';
 import {GridTableAppearance} from './remote/grid-remote.types';
@@ -218,6 +219,7 @@ let gridTableUid = 0;
     GridCellErrorPopoverDirective,
     MatTooltip,
     SelectBox,
+    GridScrollbar,
   ],
   templateUrl: './grid-table.component.html',
   styleUrls: ['./grid-table.component.css', './styles/grid-table.layout.css'],
@@ -324,6 +326,11 @@ export class GridTableComponent implements OnInit, OnDestroy {
   stripedRows = input(false, {transform: booleanAttribute, alias: 'striped-rows'});
   hoverRows = input<boolean | null, unknown>(null, {alias: 'hover-rows', transform: value => value == null ? null : booleanAttribute(value)});
   subtableConnectors = input(true, {transform: booleanAttribute, alias: 'subtable-connectors'});
+  /**
+   * Rolagem horizontal da tabela e das sub-tabelas: `overlay` (padrão) é uma barra fina sobre a borda de baixo, que não ocupa altura e
+   * fica presa no rodapé da tela quando a tabela é mais alta que ela; `native` mantém a barra do navegador.
+   */
+  scrollbar = input<GridScrollbarMode>('overlay');
   /** Redimensionar colunas arrastando o header; desativado por padrão. */
   resizableColumns = input(false, {transform: booleanAttribute, alias: 'resizable-columns'});
   showSearch = input(true, {transform: booleanAttribute, alias: 'show-search'});

@@ -210,6 +210,7 @@
                                     [per-page]="perPageSubItem()"
                                     [show-per-page]="showPerPage()"
                                     [show-edited-indicator]="showEditedIndicator()"
+                                    [scrollbar]="scrollbar()"
                                     [per-page-options]="perPageOptionsInput()"
                                     [params]="params()"
                                     [reload-debounce-ms]="reloadDebounceMs()"
@@ -289,12 +290,16 @@
     </div>
   }
 </div>
+@if (scrollbar() === 'overlay' && !_isServer) {
+  <ngt-scrollbar [target]="gridTable" />
+}
 <div class="ngt-pagination">
   @if (effectivePaginationSummary() && paginationRange()) {
     <span class="ngt-pagination__summary" aria-live="polite">{{ paginationRange() }}</span>
   }
   @if (showPerPage()) {
     <div class="nifty-form-group ngt-pagination__per-page">
+      <span class="ngt-pagination__per-page-label">Por página</span>
       <ngt-select-box
         [data]="perPageSelectOptions()"
         field-text="label"
@@ -306,8 +311,9 @@
       </ngt-select-box>
     </div>
   }
-  <nifty-pagination #gridPagination [items-per-page]="perPageState()" [total-items]="totalItems()" next-text="Próximo"
-                    previous-text="Anterior"></nifty-pagination>
+  <nifty-pagination #gridPagination [items-per-page]="perPageState()" [total-items]="totalItems()"
+                    [next-text]="effectiveAppearance() === 'card' ? '›' : 'Próximo'"
+                    [previous-text]="effectiveAppearance() === 'card' ? '‹' : 'Anterior'"></nifty-pagination>
 </div>
 
 

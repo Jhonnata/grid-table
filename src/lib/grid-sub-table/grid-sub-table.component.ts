@@ -86,6 +86,7 @@ import {GridColumnListCatalogService} from '../catalog/grid-column-list-catalog.
 import {resolveSelectDisplay as resolveSelectDisplayCached, resolveStatusBackgroundColor, resolveStatusDisplay as resolveStatusDisplayCached} from '../utils/grid-cell-lookups';
 import {isInlineEditor} from '../utils/grid-inline-editor';
 import {GridColumnResize} from '../column-resize/grid-column-resize.component';
+import {GridScrollbar, GridScrollbarMode} from '../scrollbar/grid-scrollbar.component';
 import {GridColumnSizing, GridColumnWidthChange} from '../column-resize/grid-column-sizing';
 import {configuredColumnWidth, GRID_COLUMN_MIN_WIDTH, gridTableMinWidth} from '../column-resize/grid-column-layout';
 import {IGridColumnResizePayload} from '../interfaces/grid-interfaces';
@@ -175,6 +176,7 @@ type GridPersistResult =
     GridPersonCell,
     GridTemplateCell,
     SelectBox,
+    GridScrollbar,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
@@ -243,6 +245,8 @@ export class GridSubTableComponent implements OnInit, OnDestroy {
   showPerPage = input(false, {transform: booleanAttribute, alias: 'show-per-page'});
   /** Mostra o ponto e o destaque das linhas alteradas na tabela (desligado por padrão). `data-edited="true"` fica na linha de qualquer forma. */
   showEditedIndicator = input(false, {transform: booleanAttribute, alias: 'show-edited-indicator'});
+  /** Rolagem horizontal: barra sobreposta (padrão) ou a do navegador; vem da tabela principal. */
+  scrollbar = input<GridScrollbarMode>('overlay');
   perPageOptionsInput = input<(number | string)[]>([10, 20, 30, 50, 100], {alias: 'per-page-options'});
   params = input<Record<string, any> | (() => Record<string, any>) | null>(null);
   reloadDebounceMs = input(50, {transform: numberAttribute, alias: 'reload-debounce-ms'});

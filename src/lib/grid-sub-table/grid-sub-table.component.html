@@ -212,6 +212,9 @@
                (contextmenu)="onHostContextMenu($event)"></cdk-row>
     </cdk-table>
   </div>
+  @if (scrollbar() === 'overlay' && !_isServer) {
+    <ngt-scrollbar [target]="scrollViewport" />
+  }
 </div>
 <div class="ngt-pagination ngt-subtable-pagination">
   @if (showPerPage()) {

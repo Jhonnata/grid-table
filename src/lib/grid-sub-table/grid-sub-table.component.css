@@ -41,15 +41,6 @@
   overflow-y: visible;
 }
 
-.grid-subtable-scroll::-webkit-scrollbar {
-  width: 12px;
-  height: 12px;
-}
-
-.grid-subtable-scroll::-webkit-scrollbar-thumb {
-  border: 4px solid transparent;
-}
-
 .grid-subtable-empty {
   display: flex;
   flex-direction: column;

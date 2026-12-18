@@ -19,3 +19,4 @@ export * from './lib/catalog/grid-column-list-catalog.service';
 export * from './lib/status/grid-status-catalog.service';
 export * from './lib/remote/grid-configuration.service';
 export * from './lib/details/grid-row-details.types';
+export * from './lib/scrollbar/grid-scrollbar.component';

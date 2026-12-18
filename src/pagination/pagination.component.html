@@ -21,7 +21,7 @@
   @if (directionLinks()) {
     <li class="pagination-prev page-item"
         [class.disabled]="noPrevious() || disabled()">
-      <a class="page-link" href (click)="selectPage(page() - 1, $event)">
+      <a class="page-link" href aria-label="Página anterior" (click)="selectPage(page() - 1, $event)">
         @if (customPreviousTemplate(); as template) {
           <ng-container [ngTemplateOutlet]="template"
                         [ngTemplateOutletContext]="{
@@ -59,7 +59,7 @@
   @if (directionLinks()) {
     <li class="pagination-next page-item"
         [class.disabled]="noNext() || disabled()">
-      <a class="page-link" href (click)="selectPage(page() + 1, $event)">
+      <a class="page-link" href aria-label="Próxima página" (click)="selectPage(page() + 1, $event)">
         @if (customNextTemplate(); as template) {
           <ng-container [ngTemplateOutlet]="template"
                         [ngTemplateOutletContext]="{
