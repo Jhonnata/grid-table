@@ -142,9 +142,9 @@ As opções são ortogonais e podem ser combinadas:
 - `density="comfortable"`: linhas de 52 px para leitura confortável.
 - `[striped-rows]="true"`: alterna suavemente o fundo das linhas.
 - `appearance="grid"`: bordas completas, indicado para conferência e relatórios.
-- `appearance="clean"`: remove conectores, faixas e divisórias verticais, inclusive em subtabelas.
+- `appearance="clean"`: remove faixas e divisórias verticais, inclusive em subtabelas (a faixa da sub-tabela fica enquanto houver conectores).
 - `header-style="default|muted|board"`: alterna o vocabulário visual do cabeçalho.
-- `[subtable-connectors]="true"` (padrão): exibe os conectores de árvore e o recuo hierárquico, indicado para **Board** e **Com bordas**. Use `false` para uma subtable plana. A opção é independente de `appearance`, portanto a tabela limpa pode ser usada com ou sem a árvore lateral; sem conectores, o componente adiciona padding interno e separação da paginação.
+- `[subtable-connectors]="true"` (padrão): exibe os conectores de árvore, o recuo hierárquico e, onde eles terminam, a faixa na cor do tema à esquerda da sub-tabela, em qualquer aparência e com ou sem `row-accent`. Use `false` para uma subtable plana. A opção é independente de `appearance`, portanto a tabela limpa pode ser usada com ou sem a árvore lateral; sem conectores, o componente adiciona padding interno e separação da paginação.
 - `[sub-row-selection]="true"`: adiciona uma coluna opcional de checkbox à subtable, incluindo seleção de todas as linhas visíveis. `(subSelectionChanged)` emite `{parentRow, selectedRows}`.
 - `[comment-sub-item]="true"`: adiciona automaticamente a coluna opcional de comentários à subtable; não é necessário declarar a coluna em `subColumns`.
 - Pesquisa e recarga são exibidas por padrão. Use `[show-search]="false"` e `[show-reload]="false"` na tabela principal, ou `[show-sub-search]="false"` e `[show-sub-reload]="false"` nas subtabelas, para ocultá-las.

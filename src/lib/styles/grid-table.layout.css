@@ -1776,6 +1776,27 @@ html[data-theme="dark"] .ngt-root {
 .ngt-root[data-ngt-appearance="small"] .ngt-header-cell { padding: 4px !important; }
 .ngt-root[data-ngt-appearance="small"] .ngt-data-cell { padding-left: 4px; padding-right: 4px; }
 
+/* Em qualquer aparência, a célula com conteúdo sem padding (`nifty-flex-cell-inner-npad`, ex.: o "Abrir" da linha) e a da seta de
+   expandir ocupam a célula inteira: o padding das aparências (card, soft, clean, small) não vale nelas. */
+.ngt-root[data-ngt-appearance] .ngt-data-cell:has(.nifty-flex-cell-inner-npad),
+.ngt-root[data-ngt-appearance] .ngt-data-cell:has([gridRowExpandCollapse]) { padding: 0 !important; }
+
+/* Com os conectores, a sub-tabela mantém a faixa colorida à esquerda, onde eles terminam, em qualquer aparência e com ou sem
+   row-accent (as aparências estáticas, a clean e o row-accent desligado a tiravam). Sem conectores, a sub-tabela segue plana. */
+.ngt-root[data-ngt-subtable-connectors="true"] .ngt-sub-table > .ngt-row > .ngt-cell.ngt-first-render-column {
+  border-left: 6px solid color-mix(in srgb, var(--ngt-accent) 55%, white) !important;
+  overflow: visible;
+}
+.ngt-root[data-ngt-subtable-connectors="true"] .ngt-sub-table > .ngt-row > .ngt-cell.ngt-first-render-column::before { display: block; }
+.ngt-root[data-ngt-subtable-connectors="true"] .ngt-sub-table > .ngt-header-row > .ngt-cell.ngt-first-render-column,
+.ngt-root[data-ngt-subtable-connectors="true"] .ngt-sub-table > .ngt-header-row > .ngt-cell.ngt-first-render-column::before {
+  border-top-left-radius: 6px !important;
+}
+.ngt-root[data-ngt-subtable-connectors="true"] .ngt-sub-table > .ngt-sub-row--last > .ngt-cell.ngt-first-render-column,
+.ngt-root[data-ngt-subtable-connectors="true"] .ngt-sub-table > .ngt-sub-row--last > .ngt-cell.ngt-first-render-column::before {
+  border-bottom-left-radius: 6px !important;
+}
+
 .ngt-root[data-ngt-header-style="board"] { --ngt-header-bg: #fff; }
 .ngt-root[data-ngt-header-style="board"] .ngt-header-row { height: 36px; min-height: 36px; }
 .ngt-root[data-ngt-header-style="board"] .ngt-header-cell {
