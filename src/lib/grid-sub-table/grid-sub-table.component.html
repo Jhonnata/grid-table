@@ -212,11 +212,11 @@
                (contextmenu)="onHostContextMenu($event)"></cdk-row>
     </cdk-table>
   </div>
+</div>
+<div class="ngt-pagination ngt-subtable-pagination">
   @if (scrollbar() === 'overlay' && !_isServer) {
     <ngt-scrollbar [target]="scrollViewport" />
   }
-</div>
-<div class="ngt-pagination ngt-subtable-pagination">
   @if (showPerPage()) {
     <div class="nifty-form-group ngt-pagination__per-page">
       <ngt-select-box

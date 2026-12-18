@@ -290,12 +290,12 @@
     </div>
   }
 </div>
-@if (scrollbar() === 'overlay' && !_isServer) {
-  <ngt-scrollbar [target]="gridTable" />
-}
 <div class="ngt-pagination">
   @if (effectivePaginationSummary() && paginationRange()) {
     <span class="ngt-pagination__summary" aria-live="polite">{{ paginationRange() }}</span>
+  }
+  @if (scrollbar() === 'overlay' && !_isServer) {
+    <ngt-scrollbar [target]="gridTable" />
   }
   @if (showPerPage()) {
     <div class="nifty-form-group ngt-pagination__per-page">

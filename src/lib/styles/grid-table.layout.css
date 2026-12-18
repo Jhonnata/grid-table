@@ -306,38 +306,50 @@
   color: #a92338;
 }
 
-/* Barra de rolagem horizontal sobreposta (ngt-scrollbar, `scrollbar="overlay"`, o padrão): a nativa some e a barra fica sobre a borda
-   de baixo da tabela, sem ocupar altura; aparece com o mouse sobre a tabela (só a da área mais interna: na sub-tabela, não a da
-   principal), ao rolar ou arrastar e fica no fim da parte visível da página enquanto a tabela passa dele (sticky na principal; na
-   sub-tabela, por código). Com cores forçadas, volta a barra do navegador. */
+/* Rolagem horizontal (ngt-scrollbar, `scrollbar="overlay"`, o padrão): a barra do navegador some e, na linha da paginação, um controle
+   compacto (‹ trilho ›) centrado no espaço livre aparece só quando há o que rolar, sem ocupar altura além da linha. Com a paginação
+   abaixo da parte visível da página, ele flutua no fim dela (por código, ver GridScrollbar). Com cores forçadas, volta a barra do
+   navegador. */
 @media not (forced-colors: active) {
   .ngt-root .ngt-overlay-scroll { scrollbar-width: none; }
   .ngt-root .ngt-overlay-scroll::-webkit-scrollbar { display: none; }
 }
-.ngt-root ngt-scrollbar {
-  position: sticky; bottom: 0; z-index: 9; display: block; height: 12px; margin-top: -12px; pointer-events: none;
+.ngt-root ngt-scrollbar { display: none; }
+.ngt-root ngt-scrollbar.ngt-scrollbar--active {
+  position: relative; z-index: 30; display: flex; flex: 0 1 46%; align-items: center; gap: 6px; box-sizing: border-box;
+  min-width: 160px; max-width: 640px; margin-inline: auto; padding: 3px; border-radius: 10px;
+  transition: background-color .15s ease, box-shadow .15s ease;
 }
-.ngt-root ngt-scrollbar:not(.ngt-scrollbar--active) { visibility: hidden; }
+.ngt-root ngt-scrollbar.ngt-scrollbar--floating {
+  background: var(--ngt-surface, #fff); box-shadow: 0 0 0 1px var(--ngt-border), 0 8px 24px rgba(15, 23, 42, .16);
+}
+.ngt-root .ngt-scrollbar__step {
+  display: inline-grid; flex: 0 0 24px; width: 24px; height: 24px; padding: 0; place-items: center; box-sizing: border-box;
+  border: 1px solid var(--ngt-border); border-radius: 6px; background: var(--ngt-surface, #fff); color: var(--ngt-muted, #64748b);
+  cursor: pointer;
+}
+.ngt-root .ngt-scrollbar__step svg { width: 12px; height: 12px; }
+.ngt-root .ngt-scrollbar__step:hover:not(:disabled) { border-color: var(--ngt-accent); color: var(--ngt-accent); }
+.ngt-root .ngt-scrollbar__step:focus-visible { outline: 2px solid var(--ngt-accent); outline-offset: 1px; }
+.ngt-root .ngt-scrollbar__step:disabled { opacity: .4; cursor: default; }
+.ngt-root .ngt-scrollbar__track {
+  position: relative; flex: 1 1 auto; min-width: 60px; height: 8px; border-radius: 999px; cursor: pointer; touch-action: none;
+  background: color-mix(in srgb, var(--ngt-muted, #64748b) 14%, var(--ngt-surface, #fff));
+}
+/* Área de clique maior que o trilho fino. */
+.ngt-root .ngt-scrollbar__track::before { content: ''; position: absolute; inset: -8px 0; }
 .ngt-root .ngt-scrollbar__thumb {
-  position: absolute; bottom: 3px; left: 0; height: 6px; border-radius: 6px; touch-action: none; pointer-events: none; opacity: 0;
-  background: color-mix(in srgb, var(--ngt-muted, #64748b) 55%, transparent);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ngt-surface, #fff) 75%, transparent);
-  transition: opacity .2s ease, height .12s ease, background-color .12s ease;
+  position: absolute; top: 0; left: 0; height: 100%; border-radius: 999px;
+  background: color-mix(in srgb, var(--ngt-muted, #64748b) 55%, var(--ngt-surface, #fff));
+  transition: background-color .12s ease;
 }
-.ngt-root .ngt-overlay-scroll:hover:not(:has(.ngt-overlay-scroll:hover, ngt-scrollbar:hover)) + ngt-scrollbar .ngt-scrollbar__thumb,
-.ngt-root .ngt-overlay-scroll:focus-within:not(:has(.ngt-overlay-scroll:focus-within)) + ngt-scrollbar .ngt-scrollbar__thumb,
-.ngt-root ngt-scrollbar:hover .ngt-scrollbar__thumb,
-.ngt-root ngt-scrollbar.ngt-scrollbar--scrolling .ngt-scrollbar__thumb,
-.ngt-root ngt-scrollbar.ngt-scrollbar--dragging .ngt-scrollbar__thumb { opacity: 1; pointer-events: auto; }
-.ngt-root ngt-scrollbar:hover .ngt-scrollbar__thumb,
-.ngt-root ngt-scrollbar.ngt-scrollbar--dragging .ngt-scrollbar__thumb {
-  height: 9px; background: color-mix(in srgb, var(--ngt-muted, #64748b) 80%, transparent);
-}
+.ngt-root .ngt-scrollbar__track:hover .ngt-scrollbar__thumb,
+.ngt-root ngt-scrollbar.ngt-scrollbar--dragging .ngt-scrollbar__thumb { background: var(--ngt-accent); }
 @media (forced-colors: active) {
-  .ngt-root ngt-scrollbar { display: none; }
+  .ngt-root ngt-scrollbar { display: none !important; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ngt-root .ngt-scrollbar__thumb { transition: none; }
+  .ngt-root ngt-scrollbar, .ngt-root .ngt-scrollbar__thumb { transition: none; }
 }
 
 .ngt-root .ngt-table {
@@ -1781,13 +1793,20 @@ html[data-theme="dark"] .ngt-root {
 .ngt-root[data-ngt-appearance] .ngt-data-cell:has(.nifty-flex-cell-inner-npad),
 .ngt-root[data-ngt-appearance] .ngt-data-cell:has([gridRowExpandCollapse]) { padding: 0 !important; }
 
-/* Com os conectores, a sub-tabela mantém a faixa colorida à esquerda, onde eles terminam, em qualquer aparência e com ou sem
-   row-accent (as aparências estáticas, a clean e o row-accent desligado a tiravam). Sem conectores, a sub-tabela segue plana. */
+/* Com os conectores, a sub-tabela mantém a faixa colorida à esquerda, onde eles terminam, e as bordas de cima (cabeçalho) e de baixo
+   (última linha), em qualquer aparência e com ou sem row-accent (as aparências estáticas, a clean e o row-accent desligado as
+   tiravam). Sem conectores, a sub-tabela segue plana. */
 .ngt-root[data-ngt-subtable-connectors="true"] .ngt-sub-table > .ngt-row > .ngt-cell.ngt-first-render-column {
   border-left: 6px solid color-mix(in srgb, var(--ngt-accent) 55%, white) !important;
   overflow: visible;
 }
 .ngt-root[data-ngt-subtable-connectors="true"] .ngt-sub-table > .ngt-row > .ngt-cell.ngt-first-render-column::before { display: block; }
+.ngt-root[data-ngt-subtable-connectors="true"] .ngt-sub-table > .ngt-header-row > .ngt-cell:not(.ngt-connector-cell) {
+  border-top: 1px solid var(--ngt-border) !important;
+}
+.ngt-root[data-ngt-subtable-connectors="true"] .ngt-sub-table > .ngt-sub-row--last > .ngt-cell:not(.ngt-connector-cell) {
+  border-bottom: 1px solid var(--ngt-border) !important;
+}
 .ngt-root[data-ngt-subtable-connectors="true"] .ngt-sub-table > .ngt-header-row > .ngt-cell.ngt-first-render-column,
 .ngt-root[data-ngt-subtable-connectors="true"] .ngt-sub-table > .ngt-header-row > .ngt-cell.ngt-first-render-column::before {
   border-top-left-radius: 6px !important;

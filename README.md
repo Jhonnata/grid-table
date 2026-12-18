@@ -144,7 +144,7 @@ As opções são ortogonais e podem ser combinadas:
 - `appearance="grid"`: bordas completas, indicado para conferência e relatórios.
 - `appearance="clean"`: remove faixas e divisórias verticais, inclusive em subtabelas (a faixa da sub-tabela fica enquanto houver conectores).
 - `header-style="default|muted|board"`: alterna o vocabulário visual do cabeçalho.
-- `[subtable-connectors]="true"` (padrão): exibe os conectores de árvore, o recuo hierárquico e, onde eles terminam, a faixa na cor do tema à esquerda da sub-tabela, em qualquer aparência e com ou sem `row-accent`. Use `false` para uma subtable plana. A opção é independente de `appearance`, portanto a tabela limpa pode ser usada com ou sem a árvore lateral; sem conectores, o componente adiciona padding interno e separação da paginação.
+- `[subtable-connectors]="true"` (padrão): exibe os conectores de árvore, o recuo hierárquico e, onde eles terminam, a faixa na cor do tema à esquerda da sub-tabela, com as bordas de cima e de baixo, em qualquer aparência e com ou sem `row-accent`. Use `false` para uma subtable plana. A opção é independente de `appearance`, portanto a tabela limpa pode ser usada com ou sem a árvore lateral; sem conectores, o componente adiciona padding interno e separação da paginação.
 - `[sub-row-selection]="true"`: adiciona uma coluna opcional de checkbox à subtable, incluindo seleção de todas as linhas visíveis. `(subSelectionChanged)` emite `{parentRow, selectedRows}`.
 - `[comment-sub-item]="true"`: adiciona automaticamente a coluna opcional de comentários à subtable; não é necessário declarar a coluna em `subColumns`.
 - Pesquisa e recarga são exibidas por padrão. Use `[show-search]="false"` e `[show-reload]="false"` na tabela principal, ou `[show-sub-search]="false"` e `[show-sub-reload]="false"` nas subtabelas, para ocultá-las.
@@ -177,11 +177,12 @@ A tabela ocupa 100% do container. Colunas sem `width` dividem o espaço restante
 
 ### Rolagem horizontal
 
-Por padrão (`scrollbar="overlay"`), a tabela e as sub-tabelas trocam a barra do navegador por uma barra fina desenhada sobre a borda de
-baixo da tabela. Ela não ocupa altura, então não empurra a paginação nem o resto da página. Aparece com o mouse sobre a tabela (só a da
-área mais interna: com o mouse na sub-tabela, só a dela), ao rolar e ao arrastar o polegar. Também fica no fim da parte visível da
-página enquanto a tabela passa dele, para rolar para o lado sem descer até o fim. Rodinha com Shift ou deslize lateral sobre a barra
-rolam a tabela. Com cores forçadas (alto contraste), volta a barra do navegador. `scrollbar="native"` mantém a barra do navegador.
+Por padrão (`scrollbar="overlay"`), a tabela e as sub-tabelas trocam a barra do navegador por um controle compacto na linha da
+paginação, centrado no espaço livre: seta para a esquerda, trilho com o polegar e seta para a direita. Ele só aparece quando há o que
+rolar e não ocupa altura além da linha da paginação. As setas rolam 60% da largura visível e funcionam pelo teclado; o trilho pode ser
+clicado (o polegar vai até ali) ou arrastado; Shift+rodinha ou deslize lateral sobre ele rolam a tabela. Quando a linha da paginação
+está abaixo da parte visível da página (tabela alta), o controle flutua no fim dela; com uma sub-tabela aberta nessa situação, só o
+dela flutua. Com cores forçadas (alto contraste), volta a barra do navegador. `scrollbar="native"` mantém a barra do navegador.
 
 ```html
 <grid-table scrollbar="native" [columns]="columns" [data]="rows" />
