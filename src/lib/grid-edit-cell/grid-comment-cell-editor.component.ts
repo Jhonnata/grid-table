@@ -10,18 +10,25 @@ export type {GridActivityItem, GridCommentItem} from '../details/grid-row-detail
   imports: [FormsModule],
   styleUrls: ['./grid-edit-cell.css'],
   template: `
-    <aside role="dialog" aria-label="Comentários" class="grid-edit-cell-content-container grid-comment-editor" [attr.aria-modal]="true">
+    <aside role="dialog" aria-label="Detalhes do item" class="grid-edit-cell-content-container grid-comment-editor" [attr.aria-modal]="true">
       <header class="grid-comment-editor__header">
-        <div class="grid-comment-editor__topbar">
-          <button type="button" class="ngt-modal-close" (click)="close()" aria-label="Voltar à tabela">
-            <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m12 4-6 6 6 6" /></svg>
+        <div class="grid-comment-editor__header-inner">
+          <span class="grid-comment-editor__title-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 5.75A2.75 2.75 0 0 1 6.75 3h10.5A2.75 2.75 0 0 1 20 5.75v8.5A2.75 2.75 0 0 1 17.25 17H10l-5.5 4v-4.8A2.74 2.74 0 0 1 4 14.25Z" />
+              <path d="M8 8h8M8 12h5" />
+            </svg>
+          </span>
+          <div class="grid-comment-editor__context">
+            <span class="grid-comment-editor__eyebrow">Detalhes do item</span>
+            <div class="grid-comment-editor__title-line">
+              <h2 class="grid-editor-heading">{{ rowTitle() }}</h2>
+              @if (rowReference(); as reference) { <span class="grid-comment-editor__reference" [title]="reference">{{ reference }}</span> }
+            </div>
+          </div>
+          <button type="button" class="ngt-modal-close grid-comment-editor__close" (click)="close()" aria-label="Fechar">
+            <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" /></svg>
           </button>
-          <span>Detalhes do item</span>
-          <button type="button" class="ngt-modal-close" (click)="close()" aria-label="Fechar">×</button>
-        </div>
-        <div class="grid-comment-editor__context">
-          <h2 class="grid-editor-heading">{{ rowTitle() }}</h2>
-          @if (rowReference(); as reference) { <span class="grid-comment-editor__reference" [title]="reference">{{ reference }}</span> }
         </div>
       </header>
       <nav class="grid-comment-editor__tabs" role="tablist" aria-label="Detalhes do item">
