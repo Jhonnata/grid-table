@@ -3,7 +3,7 @@ import {DOCUMENT, DestroyRef, Injectable, Signal, WritableSignal, inject, signal
 import {EMPTY, Observable, Subject, Subscription, catchError, concatMap, concatWith, defer, finalize, merge, tap, throwError} from 'rxjs';
 import {IGridColumn, IGridRow} from '../interfaces/grid-interfaces';
 import {errorToText, normalizeApiError} from '../../shared-core/utilities/api-error';
-import {GridActivityItem, GridCommentItem, GridDetailScope, GridRowDetailsConfig} from './grid-row-details.types';
+import {GridActivityItem, GridCommentItem, GridDetailScope, GridRowDetailsConfig, GridRowDetailsCustomTab} from './grid-row-details.types';
 
 type Kind = 'comments' | 'activities';
 type Entry = GridCommentItem | GridActivityItem;
@@ -45,7 +45,7 @@ interface DetailsState extends GridRowDetailsSession {
   aliases: Map<string, string>;
   removed: Set<string>;
   unsaved: Set<string>;
-  opened: boolean;
+  openedKinds: Set<Kind>;
 }
 
 @Injectable()
@@ -82,30 +82,37 @@ export class GridRowDetailsService {
     }
   }
 
-  open(row: IGridRow): GridRowDetailsSession {
+  open(row: IGridRow, mode: 'comments' | 'activities' | 'details' = 'details'): GridRowDetailsSession {
     const state = this.state(row);
-    if (!state.opened) {
-      state.opened = true;
-      this.load(state);
-    }
+    const kinds: Kind[] = mode === 'details' ? ['comments', 'activities'] : [mode];
+    const missing = kinds.filter(kind => !state.openedKinds.has(kind));
+    for (const kind of missing) state.openedKinds.add(kind);
+    if (missing.length) this.load(state, missing);
     return state;
   }
 
   ownsComments(row: IGridRow): boolean { return !!this.endpoint(this.state(row), 'comments'); }
 
+  customTab(row: IGridRow): {config: GridRowDetailsCustomTab; inputs: Record<string, unknown>} | null {
+    const config = this.context?.config?.customTab;
+    if (!config) return null;
+    const inputs = typeof config.inputs === 'function' ? config.inputs(row, this.context?.parentRow) : (config.inputs ?? {});
+    return {config, inputs};
+  }
+
   author(): string {
-    const source = this.context?.config?.author ?? this.context?.columns.find(column => column.type === 'comment')?.options?.author ?? 'Você';
+    const source = this.context?.config?.author ?? this.context?.columns.find(column => ['comment', 'details'].includes(column.type))?.options?.author ?? 'Você';
     return typeof source === 'function' ? source() : String(source);
   }
 
   record(row: IGridRow, column: IGridColumn, previous: unknown, value: unknown): void {
     if (!this.context) return;
-    if (column.trackActivity === false && column.type !== 'comment') return;
+    if (column.trackActivity === false && !['comment', 'details'].includes(column.type)) return;
     const state = this.state(row);
-    if (column.type === 'comment') {
+    if (column.type === 'comment' || column.type === 'details') {
       const before = this.normalizeComments(previous);
       const after = this.normalizeComments(value);
-      state.commentField = column.field;
+      state.commentField = column.type === 'details' ? column.options?.commentField ?? 'comments' : column.field;
       state.comments.set(after);
       const added = after.filter(item => !before.some(old => old.id === item.id));
       const removed = before.filter(item => !after.some(next => next.id === item.id));
@@ -133,9 +140,10 @@ export class GridRowDetailsService {
     const identity = id == null ? row : String(id);
     const existing = this.states.get(identity);
     if (existing) { existing.row = row; return existing; }
-    const commentColumn = context.columns.find(column => column.type === 'comment');
-    const commentField = commentColumn?.field || 'comments';
-    const activityField = commentColumn?.options?.activityField || 'activities';
+    const commentColumn = context.columns.find(column => ['comment', 'details'].includes(column.type));
+    const activityColumn = context.columns.find(column => ['activity', 'activities'].includes(column.type));
+    const commentField = commentColumn?.type === 'details' ? commentColumn.options?.commentField ?? 'comments' : commentColumn?.field || 'comments';
+    const activityField = commentColumn?.options?.activityField || activityColumn?.field || 'activities';
     const key = this.storageKey(context, row);
     const saved = context.config?.localStorage === false ? null : this.readLocal(key);
     const localComments = !this.resolveEndpoint(context, row, 'comments') && !context.externalComments;
@@ -144,12 +152,12 @@ export class GridRowDetailsService {
     const state: DetailsState = {
       row, context, key, commentField, activityField,
       comments: signal(comments), activities: signal(activities), loading: signal(false), pending: signal(0), error: signal(null),
-      queue: new Subject(), subscription: Subscription.EMPTY, failed: [], aliases: new Map(), removed: new Set(), unsaved: new Set(), opened: false,
+      queue: new Subject(), subscription: Subscription.EMPTY, failed: [], aliases: new Map(), removed: new Set(), unsaved: new Set(), openedKinds: new Set(),
       retry: () => {
         state.error.set(null);
         const failed = state.failed.splice(0);
         for (const operation of failed) this.enqueue(state, operation);
-        if (!failed.length) { this.saveLocal(state); this.load(state); }
+        if (!failed.length) { this.saveLocal(state); this.load(state, [...state.openedKinds]); }
       },
     };
     state.subscription = state.queue.pipe(concatMap(operation => defer(operation).pipe(
@@ -165,16 +173,16 @@ export class GridRowDetailsService {
   }
 
   private appendActivity(state: DetailsState, text: string, detail: string, type: GridActivityItem['type'], field: string, oldValue?: unknown, newValue?: unknown): void {
-    const source = state.context.config?.author ?? state.context.columns.find(column => column.type === 'comment')?.options?.author ?? 'Você';
+    const source = state.context.config?.author ?? state.context.columns.find(column => ['comment', 'details'].includes(column.type))?.options?.author ?? 'Você';
     const item: GridActivityItem = {id: this.id(), author: typeof source === 'function' ? source() : String(source), text, detail, type, field, oldValue, newValue, createdAt: new Date().toISOString()};
     state.activities.update(items => [item, ...items]);
     this.patch(state, state.activityField, state.activities());
     if (this.endpoint(state, 'activities')) this.create(state, 'activities', item);
   }
 
-  private load(state: DetailsState): void {
+  private load(state: DetailsState, kinds: readonly Kind[]): void {
     const requests: Operation[] = [];
-    for (const kind of ['comments', 'activities'] as const) {
+    for (const kind of kinds) {
       const config = state.context.config?.[kind];
       const endpoint = this.endpoint(state, kind);
       if (!config || !endpoint) continue;

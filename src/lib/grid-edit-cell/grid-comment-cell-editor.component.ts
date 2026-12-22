@@ -1,5 +1,6 @@
 import {afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, Injector, ViewEncapsulation, signal, viewChild} from '@angular/core';
 import {FormsModule} from '@angular/forms';
+import {NgComponentOutlet} from '@angular/common';
 import {GridRowDetailsService, GridRowDetailsSession} from '../details/grid-row-details.service';
 import {GridActivityItem, GridCommentItem} from '../details/grid-row-details.types';
 export type {GridActivityItem, GridCommentItem} from '../details/grid-row-details.types';
@@ -7,7 +8,7 @@ export type {GridActivityItem, GridCommentItem} from '../details/grid-row-detail
 @Component({
   selector: 'grid-comment-cell-editor',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, NgComponentOutlet],
   styleUrls: ['./grid-edit-cell.css'],
   template: `
     <aside role="dialog" aria-label="Detalhes do item" class="grid-edit-cell-content-container grid-comment-editor" [attr.aria-modal]="true">
@@ -32,14 +33,24 @@ export type {GridActivityItem, GridCommentItem} from '../details/grid-row-detail
         </div>
       </header>
       <nav class="grid-comment-editor__tabs" role="tablist" aria-label="Detalhes do item">
+        @if (mode !== 'activities') {
         <button id="ngt-comments-tab" type="button" role="tab" [attr.aria-selected]="activeTab() === 'comments'"
                 aria-controls="ngt-comments-panel" [class.is-active]="activeTab() === 'comments'" (click)="selectTab('comments')">
           Comentários <span class="grid-comment-editor__count" aria-live="polite">{{ comments().length }}</span>
         </button>
+        }
+        @if (mode !== 'comments') {
         <button id="ngt-activities-tab" type="button" role="tab" [attr.aria-selected]="activeTab() === 'activities'"
                 aria-controls="ngt-activities-panel" [class.is-active]="activeTab() === 'activities'" (click)="selectTab('activities')">
           Atividades <span class="grid-comment-editor__count">{{ activities().length }}</span>
         </button>
+        }
+        @if (customTab; as tab) {
+          <button id="ngt-custom-tab" type="button" role="tab" [attr.aria-selected]="activeTab() === 'custom'"
+                  aria-controls="ngt-custom-panel" [class.is-active]="activeTab() === 'custom'" (click)="selectTab('custom')">
+            {{ tab.config.label }}
+          </button>
+        }
       </nav>
 
       @if (session?.error(); as error) {
@@ -110,7 +121,7 @@ export type {GridActivityItem, GridCommentItem} from '../details/grid-row-detail
             </div>
           </div>
         </div>
-      } @else {
+      } @else if (activeTab() === 'activities') {
         <div id="ngt-activities-panel" class="grid-comment-editor__activity-panel" role="tabpanel" aria-labelledby="ngt-activities-tab" tabindex="0">
           @if (activities().length === 0) {
             <div class="grid-comment-editor__empty">
@@ -143,6 +154,10 @@ export type {GridActivityItem, GridCommentItem} from '../details/grid-row-detail
             }
           }
         </div>
+      } @else if (customTab; as tab) {
+        <div id="ngt-custom-panel" class="grid-comment-editor__custom-panel" role="tabpanel" aria-labelledby="ngt-custom-tab" tabindex="0">
+          <ng-container *ngComponentOutlet="tab.config.component; inputs: tab.inputs; injector: tab.config.injector" />
+        </div>
       }
     </aside>
   `,
@@ -167,7 +182,9 @@ export class GridCommentCellEditor {
   readonly visibleComments = computed(() => this.comments().slice(-this.commentLimit()));
   readonly visibleActivities = computed(() => this.activities().slice(0, this.activityLimit()));
   readonly moreItems = (limit: number): number => limit + 100;
-  readonly activeTab = signal<'comments' | 'activities'>('comments');
+  readonly activeTab = signal<'comments' | 'activities' | 'custom'>('comments');
+  mode: 'comments' | 'activities' | 'details' = 'comments';
+  customTab: {config: NonNullable<ReturnType<GridRowDetailsService['customTab']>>['config']; inputs: Record<string, unknown>} | null = null;
   readonly draft = signal('');
   /** Comentário aguardando confirmação de exclusão. */
   readonly confirmingId = signal<string | null>(null);
@@ -210,7 +227,7 @@ export class GridCommentCellEditor {
     return Number.isNaN(date.getTime()) ? value : date.toLocaleString('pt-BR', {dateStyle: 'short', timeStyle: 'short'});
   }
 
-  selectTab(tab: 'comments' | 'activities'): void {
+  selectTab(tab: 'comments' | 'activities' | 'custom'): void {
     this.activeTab.set(tab);
   }
 
@@ -219,8 +236,13 @@ export class GridCommentCellEditor {
     if (!this._cell || !this._gridCell) return;
     this.initialized = true;
 
+    const type = this._cell.column?.type;
+    this.mode = type === 'activity' || type === 'activities' ? 'activities' : type === 'details' ? 'details' : 'comments';
+    this.activeTab.set(this.mode === 'activities' ? 'activities' : 'comments');
+    this.customTab = this.details?.customTab(this._cell.element) ?? null;
+
     if (this.details) {
-      this.session = this.details.open(this._cell.element);
+      this.session = this.details.open(this._cell.element, this.mode);
       this.comments = this.session.comments;
       this.activities = this.session.activities;
       return;
@@ -250,7 +272,7 @@ export class GridCommentCellEditor {
     );
 
     const row = this._cell?.element ?? {};
-    const activityField = this._cell?.column?.options?.activityField ?? 'activities';
+    const activityField = this._cell?.column?.options?.activityField ?? (this.mode === 'activities' ? this._cell?.column?.field : 'activities');
     const rawActivities = row?.[activityField] ?? row?.activities ?? row?.atividades ?? row?.activity ?? row?.history ?? [];
     this.activities.set((Array.isArray(rawActivities) ? rawActivities : []).map((entry: any, idx: number) => this.normalizeActivity(entry, idx)));
   }
@@ -307,6 +329,7 @@ export class GridCommentCellEditor {
   }
 
   private resolveField(): string {
+    if (this._cell?.column?.type === 'details') return String(this._cell.column.options?.commentField ?? 'comments');
     return (this._gridCell?.field || this._cell?.column?.field || 'comments').toString();
   }
 

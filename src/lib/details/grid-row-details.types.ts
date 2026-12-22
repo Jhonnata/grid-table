@@ -1,5 +1,14 @@
 import {IGridRow} from '../interfaces/grid-interfaces';
 import {GridRemoteHeadersSource} from '../remote/grid-remote.types';
+import {Injector, Type} from '@angular/core';
+
+export interface GridRowDetailsCustomTab {
+  label: string;
+  component: Type<unknown>;
+  /** Entradas recebidas pelo componente quando o aside abre. */
+  inputs?: Record<string, unknown> | ((row: IGridRow, parentRow?: IGridRow | null) => Record<string, unknown>);
+  injector?: Injector;
+}
 
 export interface GridCommentItem {
   id: string;
@@ -41,4 +50,6 @@ export interface GridRowDetailsConfig {
   localStorage?: boolean;
   comments?: GridDetailCollectionConfig;
   activities?: GridDetailCollectionConfig;
+  /** Adiciona uma aba com um componente Angular ao aside de detalhes. */
+  customTab?: GridRowDetailsCustomTab;
 }

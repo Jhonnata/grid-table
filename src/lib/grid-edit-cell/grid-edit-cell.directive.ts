@@ -92,6 +92,7 @@ export class GridEditCellDirective<C extends GridEditCellControl<D>, S, D = Extr
   };
   @Input() field: any;
   @Input() commentsAppendTo: string | HTMLElement | ElementRef<HTMLElement> | null = null;
+  @Input() asideSide: 'left' | 'right' = 'right';
   @Input() xPosition: GridCellDropdownPositionX = 'start';
   @Input() yPosition: GridCellDropdownPositionY = 'below';
   @Input({transform: booleanAttribute})
@@ -209,7 +210,7 @@ export class GridEditCellDirective<C extends GridEditCellControl<D>, S, D = Extr
   onClick(event: MouseEvent) {
     if (this._disabled) return;
     const column = this.cell?.column as IGridColumn | undefined;
-    if (column?.type !== 'comment') return;
+    if (!column || !['comment', 'activity', 'activities', 'details'].includes(column.type)) return;
     event.stopPropagation();
     this.open();
   }
@@ -257,17 +258,18 @@ export class GridEditCellDirective<C extends GridEditCellControl<D>, S, D = Extr
         anchor: this.element.nativeElement,
         viewContainerRef: this._viewContainerRef,
         row: this.cell.element,
-          column,
-          field,
-          touchUi: this.touchUi,
-          xPosition: this.xPosition,
-          yPosition: this.yPosition,
-          appendTo: this.commentsAppendTo,
+        column,
+        field,
+        touchUi: this.touchUi,
+        xPosition: this.xPosition,
+        yPosition: this.yPosition,
+        appendTo: this.commentsAppendTo,
+        asideSide: this.asideSide,
       })
       .subscribe((result) => {
         if (result.type === 'commit') {
           this.selectedValue.emit(result.change);
-          if (column.type === 'comment') return;
+          if (['comment', 'activity', 'activities', 'details'].includes(column.type)) return;
         }
         this.close();
       });

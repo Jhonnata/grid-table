@@ -24,7 +24,9 @@ export interface GridCellEditorOpenArgs {
   touchUi?: boolean;
   xPosition?: GridCellDropdownPositionX;
   yPosition?: GridCellDropdownPositionY;
+  /** @deprecated O aside é sempre anexado ao body. */
   appendTo?: string | HTMLElement | ElementRef<HTMLElement> | null;
+  asideSide?: 'left' | 'right';
 }
 
 @Injectable()
@@ -32,7 +34,6 @@ export class GridCellEditorService implements OnDestroy {
   private readonly document = inject(DOCUMENT);
   private readonly focusTrapFactory = inject(FocusTrapFactory);
   private focusTrap: FocusTrap | null = null;
-  private restoreContainer: (() => void) | null = null;
   private restoreAnchor: (() => void) | null = null;
   private stateChanges: Subject<void> | null = null;
   private readonly overlay = inject(Overlay);
@@ -49,12 +50,13 @@ export class GridCellEditorService implements OnDestroy {
 
     const {anchor, viewContainerRef, row, column, field, touchUi, xPosition, yPosition} = args;
     const isDialog = !!touchUi;
-    const isAside = column.type === 'comment';
+    const isAside = ['comment', 'activity', 'activities', 'details'].includes(column.type);
     const result$ = new Subject<GridCellEditorResult>();
     this.activeResult$ = result$;
 
+    const side = column.options?.asideSide ?? args.asideSide ?? 'right';
     const positionStrategy = isAside
-      ? this.overlay.position().global().right('0').top('0')
+      ? (side === 'left' ? this.overlay.position().global().left('0').top('0') : this.overlay.position().global().right('0').top('0'))
       : isDialog
       ? this.overlay.position().global().centerHorizontally().centerVertically()
       : this.overlay
@@ -72,7 +74,7 @@ export class GridCellEditorService implements OnDestroy {
         hasBackdrop: true,
         backdropClass: [isDialog || isAside ? 'cdk-overlay-dark-backdrop' : 'grid-edit-cell-overlay-transparent-backdrop'],
         direction: this.dir ?? undefined,
-        panelClass: [`grid-edit-cell-${isAside ? 'aside' : isDialog ? 'dialog' : 'popup'}`, ...(!isAside && !isDialog ? ['ngt-anchored-editor'] : [])],
+        panelClass: [`grid-edit-cell-${isAside ? 'aside' : isDialog ? 'dialog' : 'popup'}`, ...(isAside ? [`grid-edit-cell-aside--${side}`] : []), ...(!isAside && !isDialog ? ['ngt-anchored-editor'] : [])],
         width: isAside ? 'min(480px, 100%)' : undefined,
         height: isAside ? '100%' : undefined,
         maxWidth: '100vw',
@@ -107,7 +109,7 @@ export class GridCellEditorService implements OnDestroy {
     // Initialize the draft before focus or a fast input event can reach the popup.
     // Deferring ngOnInit could overwrite the first keystrokes with the stored value.
     componentRef.changeDetectorRef.detectChanges();
-    if (isAside) this.attachAsideTo(overlayRef, column.options?.appendTo ?? args.appendTo);
+    // O overlay global permanece no body, independente da altura/rolagem da tabela.
 
     this.overlaySubs = new Subscription();
     const origin = anchor.closest<HTMLElement>('[role="gridcell"], .ngt-data-cell') ?? anchor;
@@ -181,8 +183,6 @@ export class GridCellEditorService implements OnDestroy {
       this.overlayRef = null;
       overlayRef.dispose();
     }
-    this.restoreContainer?.();
-    this.restoreContainer = null;
     this.restoreAnchor?.();
     this.restoreAnchor = null;
 
@@ -196,28 +196,6 @@ export class GridCellEditorService implements OnDestroy {
 
   ngOnDestroy(): void {
     this.close();
-  }
-
-  private attachAsideTo(ref: OverlayRef, target?: string | HTMLElement | ElementRef<HTMLElement> | null): void {
-    let container: HTMLElement | null = null;
-    if (typeof target === 'string') {
-      try { container = this.document.querySelector<HTMLElement>(target); } catch { /* Invalid selectors fall back to body. */ }
-    } else {
-      container = target instanceof ElementRef ? target.nativeElement : target ?? null;
-    }
-    if (!container || container === this.document.body) return;
-    const host = this.document.createElement('div');
-    host.className = 'ngt-aside-container';
-    const previousPosition = container.style.position;
-    const needsPosition = this.document.defaultView?.getComputedStyle(container).position === 'static';
-    if (needsPosition) container.style.position = 'relative';
-    container.appendChild(host);
-    if (ref.backdropElement) host.appendChild(ref.backdropElement);
-    host.appendChild(ref.hostElement);
-    this.restoreContainer = () => {
-      host.remove();
-      if (needsPosition && container!.style.position === 'relative') container!.style.position = previousPosition;
-    };
   }
 
   private getPositionsForAnchor(

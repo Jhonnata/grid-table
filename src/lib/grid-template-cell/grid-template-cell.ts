@@ -85,7 +85,7 @@ export class GridTemplateCell implements OnInit, OnDestroy {
       return 'center';
     }
 
-    return ['status', 'switcher', 'comment'].includes(col.type) ? 'center' : 'left';
+    return ['status', 'switcher', 'comment', 'activity', 'activities', 'details'].includes(col.type) ? 'center' : 'left';
   });
 
   get isFlexInputCell(): boolean {
@@ -99,7 +99,7 @@ export class GridTemplateCell implements OnInit, OnDestroy {
   }
 
   get isSpecialColumn(): boolean {
-    return ['status', 'person', 'switcher', 'comment'].includes(this.column()?.type);
+    return ['status', 'person', 'switcher', 'comment', 'activity', 'activities', 'details'].includes(this.column()?.type);
   }
 
   public getColumnStyle(column: IGridColumn): Record<string, string> {

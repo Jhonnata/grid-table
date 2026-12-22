@@ -940,6 +940,7 @@ html[data-theme="dark"] .grid-edit-cell-dialog .mat-calendar-body-selected .mat-
 }
 .grid-comment-editor__actions .ngt-btn { min-height: 28px; font-size: 11px; }
 .grid-comment-editor__activity-panel { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 20px; scrollbar-width: thin; }
+.grid-comment-editor__custom-panel { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 20px; }
 .grid-comment-editor__activity-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .grid-comment-editor__activity { position: relative; display: flex; flex: 0 0 auto; gap: 11px; padding: 0 0 20px; }
 .grid-comment-editor__activity:not(:last-child)::after { content: ''; position: absolute; top: 28px; bottom: 3px; left: 13px; width: 1px; background: #e2e7ef; }
@@ -992,7 +993,6 @@ html[data-theme="dark"] .grid-edit-cell-dialog .mat-calendar-body-selected .mat-
 .grid-edit-cell-aside .grid-comment-editor__list { flex: 1; min-height: 0; max-height: none; gap: 12px; padding: 18px 20px; }
 .grid-edit-cell-aside .grid-comment-editor__composer { flex: 0 0 auto; border-top: 1px solid #e6e9f0; padding: 14px 20px 18px; background: #fff; }
 .grid-edit-cell-aside .grid-comment-editor__activity-panel { flex: 1; min-height: 0; }
-.ngt-aside-container { position: absolute; inset: 0; z-index: 10000; pointer-events: none; overflow: hidden; }
 .grid-person-picker { width: 320px; border-radius: 8px; }
 .grid-person-picker .grid-edit-cell-header { padding: 10px 12px; gap: 8px; }
 .grid-person-picker .grid-editor-heading { font-size: 14px; }

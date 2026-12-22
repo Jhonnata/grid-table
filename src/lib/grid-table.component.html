@@ -64,6 +64,14 @@
                   fill="currentColor" fill-rule="evenodd" clip-rule="evenodd"></path>
               </svg>
             </div>
+          } @else if (['activity', 'activities', 'details'].includes(column.type)) {
+            <div class="ngt-flex ngt-align-center ngt-justify-center ngt-w-full" [attr.aria-label]="column.text" [title]="column.text">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                @if (column.type === 'details') {
+                  <path d="M3 4h13a2 2 0 0 1 2 2v7H8l-5 4V6a2 2 0 0 1 2-2Z"/><circle cx="17" cy="17" r="5"/><path d="M17 14v3l2 1"/>
+                } @else { <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/> }
+              </svg>
+            </div>
           } @else if (column.type === 'switcher' && column.bulkUpdate) {
             <div class="ngt-header-layout ngt-flex ngt-align-center ngt-w-full"
                  [style.justify-content]="getColumnStyle(column)['justify-content']">
@@ -149,6 +157,7 @@
                  [cell]="{element, column}"
                   [field]="column.field"
                   [commentsAppendTo]="commentsAppendTo()"
+                  [asideSide]="asideSide()"
                  [disabled]="!canEditColumn(column)"
                  (selectedValue)="handleItemChange($any($event), element, column)">
               <ng-container [ngTemplateOutlet]="(templates)()[column.columnDef] || noTemplate"
@@ -207,6 +216,7 @@
                                     [comment]="effectiveCommentSubItem()"
                                     [row-selection]="effectiveSubRowSelection()"
                                     [comments-append-to]="commentsAppendTo()"
+                                    [aside-side]="asideSide()"
                                     [per-page]="perPageSubItem()"
                                     [show-per-page]="showPerPage()"
                                     [show-edited-indicator]="showEditedIndicator()"

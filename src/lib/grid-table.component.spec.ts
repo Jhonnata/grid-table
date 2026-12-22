@@ -1,11 +1,16 @@
 import {DeferBlockState, TestBed} from '@angular/core/testing';
-import {ElementRef} from '@angular/core';
+import {Component, ElementRef, Input} from '@angular/core';
 import {provideHttpClient} from '@angular/common/http';
 import {HttpTestingController, provideHttpClientTesting} from '@angular/common/http/testing';
 import {provideNoopAnimations} from '@angular/platform-browser/animations';
 import {of, Subject} from 'rxjs';
 import {GridTableComponent} from './grid-table.component';
 import {IGridColumn, IGridRow} from './interfaces/grid-interfaces';
+
+@Component({selector: 'test-grid-detail', standalone: true, template: '<span class="custom-detail">{{ item?.name }}</span>'})
+class TestGridDetailComponent {
+  @Input() item?: IGridRow;
+}
 
 describe('GridTable editing integration', () => {
   let httpMock: HttpTestingController;
@@ -1055,22 +1060,58 @@ describe('GridTable editing integration', () => {
     expect(fixture.componentInstance.displayedColumns()).toEqual([...visible, 'total']);
   });
 
-  for (const selector of ['#comments-target', '.comments-target']) {
-    it(`attaches the comments aside to ${selector}`, async () => {
-      const fixture = await create();
-      const target = document.createElement('div');
-      target.id = target.className = 'comments-target';
-      document.body.appendChild(target);
-      fixture.componentRef.setInput('comments-append-to', selector);
-      await fixture.whenStable();
-      fixture.nativeElement.querySelector('grid-comment-cell').click();
-      await fixture.whenStable();
-      expect(target.querySelector('aside')).toBeTruthy();
-      fixture.destroy();
-      expect(target.querySelector('.ngt-aside-container')).toBeNull();
-      target.remove();
+  it('keeps the aside in the body and allows opening it on the left', async () => {
+    const fixture = await create();
+    const target = document.createElement('div');
+    target.id = 'comments-target';
+    document.body.appendChild(target);
+    fixture.componentRef.setInput('comments-append-to', '#comments-target');
+    fixture.componentRef.setInput('aside-side', 'left');
+    await fixture.whenStable();
+    fixture.nativeElement.querySelector('grid-comment-cell').click();
+    await fixture.whenStable();
+    expect(target.querySelector('aside')).toBeNull();
+    expect(document.querySelector('.cdk-overlay-container .grid-comment-editor')).toBeTruthy();
+    expect(document.querySelector('.grid-edit-cell-aside--left')).toBeTruthy();
+    fixture.destroy();
+    target.remove();
+  });
+
+  it('opens activities alone and comments with activities in the combined column', async () => {
+    const fixture = await create();
+    fixture.componentRef.setInput('columns', [
+      {field: 'activities', columnDef: 'activities', text: 'Atividades', type: 'activities'},
+      {field: 'comments', columnDef: 'details', text: 'Detalhes', type: 'details'},
+    ]);
+    await fixture.whenStable();
+    const icons = fixture.nativeElement.querySelectorAll('grid-details-cell');
+    expect(icons).toHaveLength(2);
+    icons[0].click();
+    await fixture.whenStable();
+    expect(document.querySelector('#ngt-activities-tab')).toBeTruthy();
+    expect(document.querySelector('#ngt-comments-tab')).toBeNull();
+    (document.querySelector('.grid-comment-editor [aria-label="Fechar"]') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    icons[1].click();
+    await fixture.whenStable();
+    expect(document.querySelector('#ngt-activities-tab')).toBeTruthy();
+    expect(document.querySelector('#ngt-comments-tab')).toBeTruthy();
+    fixture.destroy();
+  });
+
+  it('renders a custom Angular component in the details aside with the selected row', async () => {
+    const fixture = await create();
+    fixture.componentRef.setInput('row-details', {
+      customTab: {label: 'Ficha', component: TestGridDetailComponent, inputs: (row: IGridRow) => ({item: row})},
     });
-  }
+    await fixture.whenStable();
+    fixture.nativeElement.querySelector('grid-comment-cell').click();
+    await fixture.whenStable();
+    document.querySelector<HTMLButtonElement>('#ngt-custom-tab')!.click();
+    await fixture.whenStable();
+    expect(document.querySelector('.grid-comment-editor__custom-panel .custom-detail')?.textContent).toBe('Curso');
+    fixture.destroy();
+  });
 
   it('adds optional selection and comment utility columns to subtables', async () => {
     const fixture = await create('', true);
@@ -1198,6 +1239,7 @@ describe('GridTable editing integration', () => {
   it('records edits before opening the aside and restores local comments/history on recreation', async () => {
     const fixture = await create();
     fixture.componentRef.setInput('table-key', 'local-details-integration');
+    fixture.componentRef.setInput('columns', columns.map(column => column.type === 'comment' ? {...column, type: 'details'} : column));
     await fixture.whenStable();
     const grid = fixture.componentInstance;
     grid.handleItemChange({field: 'name', value: 'Novo curso'}, grid.dataSource.data[0], columns[0]);
@@ -1205,7 +1247,7 @@ describe('GridTable editing integration', () => {
     grid.handleStatusChange(true, grid.dataSource.data[0], columns[3]);
     await fixture.whenStable();
     expect(grid.dataSource.data[0]['activities']).toHaveLength(2);
-    fixture.nativeElement.querySelector('grid-comment-cell').click();
+    fixture.nativeElement.querySelector('grid-details-cell').click();
     await fixture.whenStable();
     document.querySelector<HTMLButtonElement>('#ngt-activities-tab')!.click();
     await fixture.whenStable();
@@ -1221,10 +1263,11 @@ describe('GridTable editing integration', () => {
     fixture.destroy();
     const next = await create();
     next.componentRef.setInput('table-key', 'local-details-integration');
+    next.componentRef.setInput('columns', columns.map(column => column.type === 'comment' ? {...column, type: 'details'} : column));
     await next.whenStable();
     expect(next.componentInstance.dataSource.data[0]['activities']).toHaveLength(3);
     expect(next.componentInstance.dataSource.data[0].comments?.[0].text).toBe('Persistir após recarregar');
-    expect(next.nativeElement.querySelector('.nifty-flex-count').textContent).toContain('1');
+    expect(next.nativeElement.querySelector('grid-details-cell').textContent).toContain('4');
   });
 
   it('sends an activity to its own API for a main and a subtable edit', async () => {

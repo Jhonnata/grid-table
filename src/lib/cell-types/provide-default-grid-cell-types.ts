@@ -1,5 +1,6 @@
 import {Provider} from '@angular/core';
 import {GridCommentCell} from '../grid-template-cell/grid-comment-cell';
+import {GridDetailsCell} from '../grid-template-cell/grid-details-cell';
 import {GridCommentCellEditor} from '../grid-edit-cell/grid-comment-cell-editor.component';
 import {GridCurrencyCell} from '../grid-template-cell/grid-currency-cell';
 import {GridCurrencyCellEditor} from '../grid-edit-cell/grid-currency-cell-editor.component';
@@ -39,6 +40,18 @@ export function provideDefaultGridCellTypes(): Provider[] {
       type: 'comment',
       renderer: GridCommentCell,
       editor: GridCommentCellEditor,
+      mapRendererInputs: (ctx) => ({column: ctx.column, element: ctx.row}),
+    },
+    {
+      type: 'activity', renderer: GridDetailsCell, editor: GridCommentCellEditor,
+      mapRendererInputs: (ctx) => ({column: ctx.column, element: ctx.row}),
+    },
+    {
+      type: 'activities', renderer: GridDetailsCell, editor: GridCommentCellEditor,
+      mapRendererInputs: (ctx) => ({column: ctx.column, element: ctx.row}),
+    },
+    {
+      type: 'details', renderer: GridDetailsCell, editor: GridCommentCellEditor,
       mapRendererInputs: (ctx) => ({column: ctx.column, element: ctx.row}),
     },
     {

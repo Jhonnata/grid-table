@@ -367,6 +367,7 @@ export class GridTableComponent implements OnInit, OnDestroy {
   subRemote = input<GridRemoteConfig<IGridRow> | ((element: IGridRow) => GridRemoteConfig<IGridRow>) | null>(null, {alias: 'sub-remote'});
   comment = input(false, {transform: booleanAttribute});
   commentsAppendTo = input<string | HTMLElement | ElementRef<HTMLElement> | null>('body', {alias: 'comments-append-to'});
+  asideSide = input<'left' | 'right'>('right', {alias: 'aside-side'});
   commentSubItem = input(false, {transform: booleanAttribute, alias: 'comment-sub-item'});
   subRowSelection = input(false, {transform: booleanAttribute, alias: 'sub-row-selection'});
   hasSubItems = input(false, {transform: booleanAttribute, alias: 'has-sub-items'});
@@ -410,7 +411,7 @@ export class GridTableComponent implements OnInit, OnDestroy {
   subGrids = viewChildren(GridSubTableComponent);
 
   // --- Computed Properties ---
-  readonly hasCommentColumn = computed(() => this.store.visibleColumns().some((column) => column?.type === 'comment'));
+  readonly hasCommentColumn = computed(() => this.store.visibleColumns().some((column) => ['comment', 'activity', 'activities', 'details'].includes(column?.type)));
   readonly viewColumns = computed<GridRenderColumn[]>(() => {
     const resolvedLists = this.resolvedColumnLists();
     const hasComment = this.hasCommentColumn();
@@ -450,8 +451,8 @@ export class GridTableComponent implements OnInit, OnDestroy {
               catalogWriteMethod: catalogSource.writeMethod ?? 'patch',
             }
           : column.options,
-        _isComment: column.type === 'comment',
-        _isNoPadding: ['switcher', 'status', 'person', 'comment'].includes(column.type),
+        _isComment: ['comment', 'activity', 'activities', 'details'].includes(column.type),
+        _isNoPadding: ['switcher', 'status', 'person', 'comment', 'activity', 'activities', 'details'].includes(column.type),
         _isFirstColumn: index === 0 || (index === 1 && hasComment),
         _stickyLeft: stickyLeft,
         _isLastSticky: isSticky && index === lastStickyIndex,
@@ -601,7 +602,7 @@ export class GridTableComponent implements OnInit, OnDestroy {
   });
 
   public getColumnStyle(column: IGridColumn, element?: IGridRow): Record<string, string> {
-    const align = column.align || (['status', 'switcher', 'comment'].includes(column.type) ? 'center' : 'left');
+    const align = column.align || (['status', 'switcher', 'comment', 'activity', 'activities', 'details'].includes(column.type) ? 'center' : 'left');
     const justify = this.resolveJustify(align, column, element);
     const valign = column.valign || 'middle';
     const alignItems = this.resolveValign(valign);
@@ -660,7 +661,7 @@ export class GridTableComponent implements OnInit, OnDestroy {
       const parsed = parseFloat(String(column.width));
       if (Number.isFinite(parsed) && parsed > 0) return parsed;
     }
-    if (column.type === 'comment') return 50;
+    if (['comment', 'activity', 'activities', 'details'].includes(column.type)) return 50;
     const cls = column.class ?? '';
     const match = cls.match(/\bnft-w(\d+)\b/);
     if (match?.[1]) {
@@ -1587,7 +1588,7 @@ export class GridTableComponent implements OnInit, OnDestroy {
   }
 
   shouldShowExpandCollapse(element: IGridRow, column: IGridColumn, colIndex: number, columns: IGridColumn[]): boolean {
-    return this.effectiveHasSubItems() && this.hasSubTable(element) && (columns.some(c => c.type == 'comment') ? (colIndex == 1) : (colIndex == 0));
+    return this.effectiveHasSubItems() && this.hasSubTable(element) && (columns.some(c => ['comment', 'activity', 'activities', 'details'].includes(c.type)) ? (colIndex == 1) : (colIndex == 0));
   }
 
   // Renamed for clarity, emits event
@@ -1649,7 +1650,7 @@ export class GridTableComponent implements OnInit, OnDestroy {
     this.dataSource.updateCell(element, field, change.value, rowId ?? rowIdentity);
     if (rowId == null) this.rowIdentityMap.set(this.dataSource.resolveRow(element), String(rowIdentity));
     this.details.record(element, column, previousValue, change.value);
-    if (column.type !== 'comment' || !this.details.ownsComments(element)) this.queuePersistChange({
+    if (!['comment', 'details'].includes(column.type) || !this.details.ownsComments(element)) this.queuePersistChange({
       rowId,
       rowIdentity,
       field,
@@ -2781,7 +2782,7 @@ export class GridTableComponent implements OnInit, OnDestroy {
         if (result.type === 'commit') {
           this.handleItemChange({value: result.change.value, field: result.change.field}, row, column);
         }
-        if (column.type !== 'comment' || result.type === 'cancel') this.focusGrid();
+        if (!['comment', 'activity', 'activities', 'details'].includes(column.type) || result.type === 'cancel') this.focusGrid();
       });
   }
 
@@ -2826,7 +2827,7 @@ export class GridTableComponent implements OnInit, OnDestroy {
 
   canEditColumn(column: IGridColumn | null | undefined): boolean {
     if (!column) return false;
-    if (column.type === 'comment') return true;
+    if (['comment', 'activity', 'activities', 'details'].includes(column.type)) return true;
     if (!isGridColumnEditable(column)) return false;
     if (!column.field) return false;
     if (column.type === 'switcher') return false;

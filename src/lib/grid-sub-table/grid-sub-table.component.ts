@@ -93,6 +93,7 @@ import {IGridColumnResizePayload} from '../interfaces/grid-interfaces';
 import {gridCellValuesEqual, normalizeGridCellValue} from '../utils/grid-cell-value';
 import {isGridColumnEditable} from '../utils/grid-column-value';
 import {GridTemplateCell} from '../grid-template-cell/grid-template-cell';
+import {GridDetailsCell} from '../grid-template-cell/grid-details-cell';
 import {SelectBox} from '../../select-box/select-box.component';
 import {GridTableStore} from '../state';
 import {GridCatalogService} from '../catalog/grid-catalog.service';
@@ -175,6 +176,7 @@ type GridPersistResult =
     GridSelectCell,
     GridPersonCell,
     GridTemplateCell,
+    GridDetailsCell,
     SelectBox,
     GridScrollbar,
   ],
@@ -241,6 +243,7 @@ export class GridSubTableComponent implements OnInit, OnDestroy {
   comment = input(false, {transform: booleanAttribute});
   rowSelection = input(false, {transform: booleanAttribute, alias: 'row-selection'});
   commentsAppendTo = input<string | HTMLElement | ElementRef<HTMLElement> | null>('body', {alias: 'comments-append-to'});
+  asideSide = input<'left' | 'right'>('right', {alias: 'aside-side'});
   perPage = input(5, {transform: numberAttribute, alias: 'per-page'});
   showPerPage = input(false, {transform: booleanAttribute, alias: 'show-per-page'});
   /** Mostra o ponto e o destaque das linhas alteradas na tabela (desligado por padrão). `data-edited="true"` fica na linha de qualquer forma. */
@@ -323,7 +326,7 @@ export class GridSubTableComponent implements OnInit, OnDestroy {
     const source = this.columns() ?? [];
     const result: IGridColumn[] = [];
     if (this.rowSelection() && !source.some(column => column.options?.utility === 'selection')) result.push(this.selectionColumn);
-    if (this.comment() && !source.some(column => column.type === 'comment')) result.push(this.commentColumn);
+    if (this.comment() && !source.some(column => ['comment', 'details'].includes(column.type))) result.push(this.commentColumn);
     return [...result, ...source];
   });
 
@@ -380,7 +383,7 @@ export class GridSubTableComponent implements OnInit, OnDestroy {
   private emitSelectedRows(): void {
     this.selectedRowsChange.emit((this.dataSource?.data ?? this.renderedRows()).filter(row => this.isSubRowSelected(row)));
   }
-  hasCommentColumn = computed(() => this.renderColumns().some((column) => column.type === 'comment'));
+  hasCommentColumn = computed(() => this.renderColumns().some((column) => ['comment', 'activity', 'activities', 'details'].includes(column.type)));
   /** Configured widths stay fixed; remaining columns fill the available space. */
   allColumnsHaveConfiguredWidths = computed(() => {
     const columns = this.renderColumns();
@@ -434,7 +437,7 @@ export class GridSubTableComponent implements OnInit, OnDestroy {
   });
 
   public canEditColumn(column: IGridColumn | null | undefined): boolean {
-    return !!column && (column.type === 'comment' || isGridColumnEditable(column));
+    return !!column && (['comment', 'activity', 'activities', 'details'].includes(column.type) || isGridColumnEditable(column));
   }
 
   private readonly resolveSortField = (sortId: string): string => {
@@ -442,7 +445,7 @@ export class GridSubTableComponent implements OnInit, OnDestroy {
   };
 
   public getColumnStyle(column: IGridColumn, element?: IGridRow): Record<string, string> {
-    const align = column.align || (['status', 'switcher', 'comment'].includes(column.type) ? 'center' : 'left');
+    const align = column.align || (['status', 'switcher', 'comment', 'activity', 'activities', 'details'].includes(column.type) ? 'center' : 'left');
     const justify = this.resolveJustify(align, column, element);
     const alignItems = this.resolveValign(column.valign || 'middle');
     const override = this.columnSizing.widths().get(column.columnDef);
@@ -500,7 +503,7 @@ export class GridSubTableComponent implements OnInit, OnDestroy {
       const parsed = parseFloat(String(column.width));
       if (Number.isFinite(parsed) && parsed > 0) return parsed;
     }
-    if (column.type === 'comment') return 50;
+    if (['comment', 'activity', 'activities', 'details'].includes(column.type)) return 50;
     const cls = column.class ?? '';
     const match = cls.match(/\bnft-w(\d+)\b/);
     if (match?.[1]) {
@@ -1085,7 +1088,7 @@ export class GridSubTableComponent implements OnInit, OnDestroy {
     this.dataSource.updateCell(element, field, value, rowId ?? rowIdentity);
     if (rowId == null) this.rowIdentityMap.set(this.dataSource.resolveRow(element), String(rowIdentity));
     this.details.record(element, column, previousValue, value);
-    if (column.type !== 'comment' || !this.details.ownsComments(element)) this.queuePersistChange({
+    if (!['comment', 'details'].includes(column.type) || !this.details.ownsComments(element)) this.queuePersistChange({
       rowId,
       rowIdentity,
       field,

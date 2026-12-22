@@ -188,17 +188,36 @@ dela flutua. Com cores forçadas (alto contraste), volta a barra do navegador. `
 <grid-table scrollbar="native" [columns]="columns" [data]="rows" />
 ```
 
-## Comentários em painel lateral
+## Detalhes em painel lateral
 
-Os comentários abrem em um aside à direita (até 480 px), anexado ao `body` por padrão. O painel destaca o nome e a referência do item e possui abas **Comentários** e **Atividades**. A conversa usa cards com iniciais dos autores e mantém o campo de envio no rodapé, separado da lista rolável. Ctrl/⌘+Enter envia e leva a conversa até o novo comentário. A aba Atividades lê `row.activities` por padrão (também reconhece `atividades`, `activity` e `history`) e apresenta uma linha do tempo; `column.options.activityField` permite apontar outro campo. Edições de células e switches, inclusive em massa e nas subtabelas, registram autor, data, campo, valor anterior e novo valor, mesmo antes de abrir o painel. Adições e exclusões de comentários também geram atividades. `column.options.rowLabelField` personaliza o título e `column.options.author` define o autor dos novos comentários. Para limitar o painel a um container:
+O aside fica preso ao `body` e à lateral da janela, inclusive em tabelas longas. `[aside-side]="'left'"` o coloca à esquerda; o padrão é `right`. `column.options.asideSide` pode sobrescrever o lado por coluna. O painel destaca o nome e a referência do item. As colunas `comment`, `activities` (ou `activity`) e `details` mostram, respectivamente, só Comentários, só Atividades ou as duas abas. Cada coluna tem seu próprio ícone. A conversa usa cards com iniciais dos autores e mantém o campo de envio no rodapé. Ctrl/⌘+Enter envia. A aba Atividades lê `row.activities` por padrão (também reconhece `atividades`, `activity` e `history`) e apresenta uma linha do tempo; `column.options.activityField` permite apontar outro campo. Edições de células e switches, inclusive em massa e nas subtabelas, registram autor, data, campo, valor anterior e novo valor. `column.options.rowLabelField` personaliza o título e `column.options.author` define o autor dos novos comentários.
 
 ```html
-<div #painel class="painel-comentarios" style="min-height: 500px">
-  <grid-table [columns]="columns" [data]="rows" [comments-append-to]="painel" />
-</div>
+<grid-table [columns]="columns" [data]="rows" aside-side="left" />
 ```
 
-`comments-append-to` aceita `'body'`, `'#id'`, `'.class'`, `HTMLElement` ou `ElementRef<HTMLElement>`. Um seletor inexistente/inválido usa o body. A opção `column.options.appendTo` sobrescreve o container por coluna. Containers customizados precisam ter altura definida. Adicionar/excluir comentários não fecha o painel; Escape, clique no backdrop ou Fechar encerram a sessão.
+`comments-append-to` permanece disponível por compatibilidade, mas o aside usa sempre o overlay global do `body`. Adicionar/excluir comentários não fecha o painel; Escape, clique no backdrop ou Fechar encerram a sessão.
+
+```typescript
+const columns: IGridColumn[] = [
+  {field: 'comments', columnDef: 'comments', text: 'Comentários', type: 'comment'},
+  {field: 'activities', columnDef: 'activities', text: 'Atividades', type: 'activities'},
+  {field: 'comments', columnDef: 'details', text: 'Detalhes', type: 'details'},
+];
+```
+
+Uma aba extra pode carregar um componente Angular, recebendo entradas da linha aberta:
+
+```typescript
+rowDetails: GridRowDetailsConfig = {
+  customTab: {
+    label: 'Ficha',
+    component: FichaDoItemComponent,
+    inputs: (row, parentRow) => ({item: row, parent: parentRow}),
+    injector: this.injector, // opcional: providers da tela que abriu o aside
+  },
+};
+```
 
 ### Persistência de comentários e atividades
 
@@ -385,7 +404,9 @@ Na validação com histórico persistente, 10 mil linhas tiveram carga em ~15,8 
 | `date` | Calendário em popup | Data com formato de exibição/armazenamento configurável. |
 | `textbox` | Popup multilinha | Observações e descrições longas. |
 | `switcher` | Edição direta | Booleano Ativo/Inativo; aceita atualização em massa. |
-| `comment` | Aside de detalhes | Comentários e linha do tempo de atividades. |
+| `comment` | Aside de comentários | Somente comentários. |
+| `activities` / `activity` | Aside de atividades | Somente a linha do tempo. |
+| `details` | Aside combinado | Comentários e atividades em abas. |
 | `valueGetter` | Coluna calculada | Não é um `type`: calcula o valor bruto e reutiliza `currency`, `text`, `date` ou outro renderer. |
 | template projetado | Livre | Renderização customizada com `nifty-grid-column`/`nifty-subgrid-column`. |
 
@@ -477,4 +498,4 @@ npm run benchmark:grid-table
 
 `GRID_DEMO_URL`, `CHROME_PATH` e `GRID_ARTIFACTS` permitem configurar URL, executável e pasta de resultados. Para uma base isolada, configure `GRID_DB_FILE` apontando para outro arquivo e use `npm run serve:grid-table-api`; `GRID_ROWS=100000` habilita o cenário de carga maior ao gerar uma nova base. `npm run test:grid-table:api` verifica concorrência e a restrição de acesso local.
 
-Os testes Vitest/Angular (jsdom) cobrem dados locais, API HTTP simulada, troca de endpoint, moeda/status/switch, edição inline, seleção de pessoa, aside com containers customizados, erros e concorrência de persistência, subtabelas e preservação de referências com 10.000 linhas. Não substituem a validação visual em navegador nem um benchmark de rolagem.
+Os testes Vitest/Angular (jsdom) cobrem dados locais, API HTTP simulada, troca de endpoint, moeda/status/switch, edição inline, seleção de pessoa, aside no body, erros e concorrência de persistência, subtabelas e preservação de referências com 10.000 linhas. Não substituem a validação visual em navegador nem um benchmark de rolagem.
