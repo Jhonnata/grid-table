@@ -20,11 +20,11 @@ export type {GridActivityItem, GridCommentItem} from '../details/grid-row-detail
             </svg>
           </span>
           <div class="grid-comment-editor__context">
-            <span class="grid-comment-editor__eyebrow">Detalhes do item</span>
-            <div class="grid-comment-editor__title-line">
-              <h2 class="grid-editor-heading">{{ rowTitle() }}</h2>
+            <div class="grid-comment-editor__meta">
+              <span class="grid-comment-editor__eyebrow">Detalhes do item</span>
               @if (rowReference(); as reference) { <span class="grid-comment-editor__reference" [title]="reference">{{ reference }}</span> }
             </div>
+            <h2 class="grid-editor-heading">{{ rowTitle() }}</h2>
           </div>
           <button type="button" class="ngt-modal-close grid-comment-editor__close" (click)="close()" aria-label="Fechar">
             <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" /></svg>
