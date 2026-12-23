@@ -33,6 +33,19 @@
   max-height: 100%;
 }
 
+/* Details asides must stay attached to the viewport when the page scrolls. */
+.cdk-overlay-pane.grid-edit-cell-aside {
+  position: fixed !important;
+  top: 0;
+  bottom: 0;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  margin: 0 !important;
+}
+
+.cdk-overlay-pane.grid-edit-cell-aside--right { right: 0; left: auto; }
+.cdk-overlay-pane.grid-edit-cell-aside--left { left: 0; right: auto; }
+
 .cdk-overlay-backdrop {
   position: absolute;
   inset: 0;
