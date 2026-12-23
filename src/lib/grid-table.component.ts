@@ -75,6 +75,7 @@ import {
 } from './interfaces/grid-interfaces';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {GridTemplateCell} from './grid-template-cell/grid-template-cell';
+import {GridDetailIconComponent} from './grid-template-cell/grid-detail-icon';
 import {MatTooltip} from '@angular/material/tooltip';
 import {environment} from '../environment';
 import {GridCellEditorService} from './grid-edit-cell/grid-cell-editor.service';
@@ -215,6 +216,7 @@ let gridTableUid = 0;
     CdkFooterCell,
     CdkFooterCellDef,
     GridTemplateCell,
+    GridDetailIconComponent,
     GridEditCellDirective,
     GridCellErrorPopoverDirective,
     MatTooltip,

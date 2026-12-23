@@ -1,4 +1,13 @@
 import {GridColumnType} from '../config.table';
+import {TemplateRef} from '@angular/core';
+
+/** Icon for comment, activity or details columns. SVG templates can use let-row and let-column="column". */
+export interface GridDetailIcon {
+  /** CSS classes for an icon font, for example "fa-solid fa-clock". */
+  class?: string;
+  /** Angular template containing an SVG or another icon component. Takes precedence over class. */
+  template?: TemplateRef<any>;
+}
 
 export interface IStatus {
   id?: string;
@@ -44,6 +53,9 @@ export interface IGridColumn {
 
   /** Tipo de dados que a coluna representa */
   type: GridColumnType;
+
+  /** Optional icon for comment, activity and details headers and cells. */
+  icon?: GridDetailIcon;
 
   /** Indica se a coluna é editável. Padrão: false */
   editable?: boolean;

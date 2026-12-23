@@ -190,6 +190,33 @@ dela flutua. Com cores forçadas (alto contraste), volta a barra do navegador. `
 
 ## Detalhes em painel lateral
 
+### Ícones de comentários e atividades
+
+As colunas `comment`, `activity` / `activities` e `details` usam ícones SVG próprios e mostram a quantidade de itens. Em `details`, o badge soma comentários e atividades; quantidades acima de 99 são exibidas como `99+`, com o valor completo no rótulo acessível.
+
+Use `icon.class` para uma biblioteca de ícones por classe, ou `icon.template` para um SVG ou componente Angular. A mesma configuração é usada no cabeçalho e nas células, inclusive nas subtabelas. Os estilos e fontes de bibliotecas de ícones externas devem ser carregados pela aplicação.
+
+```html
+<ng-template #meuIcone let-row let-column="column">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 7v5l3 2" />
+  </svg>
+</ng-template>
+```
+
+```ts
+// Obtenha o template com viewChild / ViewChild e atribua-o à coluna:
+{field: 'activities', columnDef: 'activities', text: 'Atividades', type: 'activities',
+ icon: {template: meuIcone}}
+
+// Outra coluna pode usar as classes de uma fonte de ícones já carregada:
+{field: 'comments', columnDef: 'comments', text: 'Comentários', type: 'comment',
+ icon: {class: 'fa-solid fa-comments'}}
+```
+
+O contexto do template oferece `row` como valor implícito e `column` como valor nomeado. No cabeçalho, `row` é `null`. O SVG é fornecido como template Angular, sem injetar HTML arbitrário.
+
 O aside fica preso ao `body` e à lateral da janela, inclusive em tabelas longas. `[aside-side]="'left'"` o coloca à esquerda; o padrão é `right`. `column.options.asideSide` pode sobrescrever o lado por coluna. O painel destaca o nome e a referência do item. As colunas `comment`, `activities` (ou `activity`) e `details` mostram, respectivamente, só Comentários, só Atividades ou as duas abas. Cada coluna tem seu próprio ícone. A conversa usa cards com iniciais dos autores e mantém o campo de envio no rodapé. Ctrl/⌘+Enter envia. A aba Atividades lê `row.activities` por padrão (também reconhece `atividades`, `activity` e `history`) e apresenta uma linha do tempo; `column.options.activityField` permite apontar outro campo. Edições de células e switches, inclusive em massa e nas subtabelas, registram autor, data, campo, valor anterior e novo valor. `column.options.rowLabelField` personaliza o título e `column.options.author` define o autor dos novos comentários.
 
 ```html

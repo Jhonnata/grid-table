@@ -94,6 +94,7 @@ import {gridCellValuesEqual, normalizeGridCellValue} from '../utils/grid-cell-va
 import {isGridColumnEditable} from '../utils/grid-column-value';
 import {GridTemplateCell} from '../grid-template-cell/grid-template-cell';
 import {GridDetailsCell} from '../grid-template-cell/grid-details-cell';
+import {GridDetailIconComponent} from '../grid-template-cell/grid-detail-icon';
 import {SelectBox} from '../../select-box/select-box.component';
 import {GridTableStore} from '../state';
 import {GridCatalogService} from '../catalog/grid-catalog.service';
@@ -177,6 +178,7 @@ type GridPersistResult =
     GridPersonCell,
     GridTemplateCell,
     GridDetailsCell,
+    GridDetailIconComponent,
     SelectBox,
     GridScrollbar,
   ],

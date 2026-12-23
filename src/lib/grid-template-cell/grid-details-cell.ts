@@ -1,24 +1,21 @@
 import {Component, computed, input} from '@angular/core';
 import {IGridColumn, IGridRow} from '../interfaces/grid-interfaces';
+import {GridDetailIconComponent} from './grid-detail-icon';
 
 @Component({
   selector: 'grid-details-cell',
   standalone: true,
+  imports: [GridDetailIconComponent],
   template: `
     <span class="ngt-details-cell" [attr.aria-label]="label()" [title]="label()">
-      @if (column().type === 'details') {
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h13a2 2 0 0 1 2 2v7H8l-5 4V6a2 2 0 0 1 2-2Z"/><circle cx="17" cy="17" r="5"/><path d="M17 14v3l2 1"/></svg>
-      } @else {
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-      }
-      @if (count() > 0) { <span class="ngt-details-cell__count">{{ count() }}</span> }
+      <grid-detail-icon [column]="column()" [row]="element()" />
+      @if (count() > 0) { <span class="ngt-details-cell__count" aria-hidden="true">{{ count() > 99 ? '99+' : count() }}</span> }
     </span>
   `,
   styles: [`
     :host { display: flex; width: 100%; height: 100%; align-items: center; justify-content: center; }
-    .ngt-details-cell { position: relative; display: inline-flex; align-items: center; justify-content: center; color: #546680; }
-    .ngt-details-cell svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-    .ngt-details-cell__count { position: absolute; top: -6px; right: -12px; min-width: 15px; padding: 1px 3px; border-radius: 9px; background: #e8f0fc; color: #28598d; font-size: 9px; line-height: 13px; text-align: center; }
+    .ngt-details-cell { position: relative; display: inline-flex; width: min(36px, 100%); height: min(30px, 100%); align-items: center; justify-content: center; color: #546680; }
+    .ngt-details-cell__count { position: absolute; right: 0; bottom: 0; min-width: 15px; padding: 1px 3px; border-radius: 9px; background: #d5e3f6; color: #234e7d; font-size: 10px; font-weight: 700; line-height: 13px; text-align: center; }
   `],
 })
 export class GridDetailsCell {
